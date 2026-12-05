@@ -8,6 +8,10 @@ export interface CarBooking {
   endTime: string
   destination: string
   purpose: string
+  distance?: string
+  passengers?: string[]
+  requesterName: string
+  requesterDepartment?: string
   licensePlate: string
   driverName: string
   status: 'approved' | 'pending'
@@ -22,7 +26,7 @@ export interface UnavailableDriver {
 
 export const useCalendarStore = defineStore('calendar', () => {
   const currentYear = ref(2026)
-  const currentMonth = ref(10)
+  const currentMonth = ref(10) // 10 = พฤศจิกายน
   const selectedDate = ref('2026-11-27')
   const viewMode = ref<'month' | 'week' | 'day'>('month')
   const displayLimit = ref(3)
@@ -35,6 +39,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       endTime: '15:00',
       destination: 'ผู้อำนวยการศูนย์อนามัยที่ 7',
       purpose: 'รับ-ส่งผู้บริหารประชุมราชการ',
+      requesterName: 'น.ส.วิภาดา สุขใจ',
+      requesterDepartment: 'กลุ่มงานบริหารทั่วไป',
       licensePlate: 'กข-1234 ขอนแก่น',
       driverName: 'นายสมศักดิ์ ขับดี',
       status: 'approved'
@@ -46,6 +52,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       endTime: '15:00',
       destination: '(ศบส.7) ศูนย์สนับสนุนบริการสุขภาพที่ 7',
       purpose: 'ตรวจราชการและนิเทศงาน',
+      requesterName: 'นายธนากร รักษ์ดี',
+      requesterDepartment: 'กลุ่มงานคุ้มครองผู้บริโภค',
       licensePlate: 'นค-4512 ขอนแก่น',
       driverName: 'นายวิชัย ปลอดภัย',
       status: 'approved'
@@ -57,6 +65,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       endTime: '16:30',
       destination: 'สำนักงานสาธารณสุขจังหวัดมหาสารคาม',
       purpose: 'เข้าร่วมประชุมเชิงปฏิบัติการ',
+      requesterName: 'นางสาวกานดา ศรีเมือง',
+      requesterDepartment: 'กลุ่มงานพัฒนายุทธศาสตร์',
       licensePlate: 'ขท-8899 ขอนแก่น',
       driverName: 'นายมานะ อดทน',
       status: 'approved'
@@ -68,6 +78,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       endTime: '18:00',
       destination: 'สำนักงานสาธารณสุขจังหวัดขอนแก่น',
       purpose: 'ประชุมการพัฒนาระบบ HDC',
+      requesterName: 'นายกิตติพงศ์ วงศ์ใหญ่',
+      requesterDepartment: 'กลุ่มงานสุขภาพดิจิทัล',
       licensePlate: 'ขษ-695 ขอนแก่น',
       driverName: 'นายสมหมาย ใจซื่อ',
       status: 'approved'
@@ -109,6 +121,39 @@ export const useCalendarStore = defineStore('calendar', () => {
   const selectedDayUnavailableDrivers = computed(() => {
     return unavailableDrivers.value.filter((d) => d.date === selectedDate.value)
   })
+
+  const addBooking = (newBooking: {
+    date: string
+    startTime: string
+    endTime: string
+    destination: string
+    purpose: string
+    distance: string
+    passengers: string[]
+    requesterName: string
+    requesterDepartment?: string
+  }) => {
+    const nextNumber = String(bookings.value.length + 1).padStart(3, '0')
+    bookings.value.push({
+      id: `BK-${nextNumber}`,
+      date: newBooking.date,
+      startTime: newBooking.startTime,
+      endTime: newBooking.endTime,
+      destination: newBooking.destination,
+      purpose: newBooking.purpose || 'ปฏิบัติราชการนอกสถานที่',
+      distance: newBooking.distance,
+      passengers: newBooking.passengers,
+      requesterName: newBooking.requesterName,
+      requesterDepartment: newBooking.requesterDepartment || 'กองบริหารการคลัง',
+      licensePlate: 'รอจัดสรรรถ',
+      driverName: 'รอมอบหมาย พขร.',
+      status: 'pending'
+    })
+    selectedDate.value = newBooking.date
+    const [y, m] = newBooking.date.split('-').map(Number)
+    currentYear.value = y
+    currentMonth.value = m - 1
+  }
 
   const prevMonth = () => {
     if (currentMonth.value === 0) {
@@ -158,6 +203,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     nextDayBookings,
     selectedDayUnavailableDrivers,
     getBookingsByDate,
+    addBooking,
     prevMonth,
     nextMonth,
     goToToday,

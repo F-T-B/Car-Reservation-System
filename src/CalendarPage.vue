@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from './stores/auth'
 import { useCalendarStore } from './stores/calendar'
+import BookingModal from './BookingModal.vue'
 
 const authStore = useAuthStore()
 const calendarStore = useCalendarStore()
@@ -10,8 +11,8 @@ const activeNav = ref('dashboard')
 const activeTab = ref<'calendar' | 'history' | 'manual'>('calendar')
 const slideDirection = ref<'slide-left' | 'slide-right'>('slide-left')
 const isFullscreen = ref(false)
+const isBookingMode = ref(false)
 
-// ตัวกรองสำหรับหน้าทะเบียนประวัติการจอง
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'approved' | 'pending'>('all')
 
@@ -25,8 +26,8 @@ const navMenus = [
 
 const tabOrder: Array<'calendar' | 'history' | 'manual'> = ['calendar', 'history', 'manual']
 
-// ฟังก์ชันเปลี่ยนแท็บพร้อมคำนวณทิศทางการสไลด์ (ซ้าย-ขวา)
 const switchTab = (newTab: 'calendar' | 'history' | 'manual') => {
+  isBookingMode.value = false
   if (activeTab.value === newTab) return
   const oldIndex = tabOrder.indexOf(activeTab.value)
   const newIndex = tabOrder.indexOf(newTab)
@@ -34,7 +35,11 @@ const switchTab = (newTab: 'calendar' | 'history' | 'manual') => {
   activeTab.value = newTab
 }
 
-// รายการประวัติการจองที่ผ่านการค้นหาและกรองสถานะ
+const handleBookingSubmitted = () => {
+  isBookingMode.value = false
+  activeTab.value = 'calendar'
+}
+
 const filteredBookings = computed(() => {
   return calendarStore.bookings.filter((item) => {
     const matchStatus = statusFilter.value === 'all' || item.status === statusFilter.value
@@ -44,6 +49,7 @@ const filteredBookings = computed(() => {
       item.id.toLowerCase().includes(q) ||
       item.destination.toLowerCase().includes(q) ||
       item.purpose.toLowerCase().includes(q) ||
+      item.requesterName.toLowerCase().includes(q) ||
       item.licensePlate.toLowerCase().includes(q) ||
       item.driverName.toLowerCase().includes(q)
     return matchStatus && matchQuery
@@ -105,8 +111,7 @@ const handleLogout = () => {
 
         <div class="nav-divider"></div>
 
-        <!-- ป้ายชื่อผู้ใช้ + ตำแหน่ง (Role) -->
-        <div class="nav-user-badge" title="ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ">
+        <div class="nav-user-badge">
           <div class="nav-avatar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -127,371 +132,395 @@ const handleLogout = () => {
       </div>
     </nav>
 
-    <!-- พื้นหลังสีเขียวมิ้นต์ -->
-    <div class="top-bg">
-      <div class="circle-right"></div>
-      <div class="circle-left"></div>
-    </div>
+    <!-- สลับระหว่างหน้าจองรถ กับ หน้าปฏิทิน -->
+    <Transition name="fade-slide" mode="out-in">
+      <BookingModal
+        v-if="isBookingMode"
+        :initial-date="calendarStore.selectedDate"
+        @close="isBookingMode = false"
+        @submitted="handleBookingSubmitted"
+      />
 
-    <!-- เนื้อหาหลัก -->
-    <main class="main-container">
-      <!-- หัวข้อหน้า + ปุ่มย้อนกลับ -->
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">ระบบจองรถ / ปฏิทินการใช้รถ</h1>
-          <p class="page-subtitle">ดูรายการตามวัน เวลา และกำหนดการที่เกี่ยวข้อง</p>
+      <div v-else class="dashboard-body">
+        <div class="top-bg">
+          <div class="circle-right"></div>
+          <div class="circle-left"></div>
         </div>
-        <button class="back-btn" @click="handleLogout">← ย้อนกลับ</button>
-      </div>
 
-      <!-- แถบปุ่มสลับหน้า (Tabs) -->
-      <div class="tab-bar">
-        <button
-          class="tab-btn"
-          :class="{ active: activeTab === 'calendar' }"
-          @click="switchTab('calendar')"
-        >
-          ปฏิทินการใช้รถพยาบาล
-        </button>
-        <button
-          class="tab-btn"
-          :class="{ active: activeTab === 'history' }"
-          @click="switchTab('history')"
-        >
-          ทะเบียนประวัติการจอง
-        </button>
-        <button
-          class="tab-btn"
-          :class="{ active: activeTab === 'manual' }"
-          @click="switchTab('manual')"
-        >
-          คู่มือ
-        </button>
-      </div>
-
-      <!-- พื้นที่สไลด์เปลี่ยนหน้าแบบสมูท -->
-      <div class="slide-viewport">
-        <Transition :name="slideDirection" mode="out-in">
-          <!-- หน้าที่ 1: ปฏิทินการใช้รถ -->
-          <div
-            v-if="activeTab === 'calendar'"
-            key="calendar"
-            class="content-grid"
-            :class="{ fullscreen: isFullscreen }"
-          >
-            <section class="calendar-card">
-              <div class="calendar-card-header">
-                <h2 class="card-title">ปฏิทินการขอใช้รถยนต์</h2>
-                <div class="header-controls">
-                  <span class="control-label">การแสดงผล</span>
-                  <select v-model="calendarStore.displayLimit" class="select-limit">
-                    <option :value="3">3 รายการ</option>
-                    <option :value="5">5 รายการ</option>
-                    <option :value="10">ทั้งหมด</option>
-                  </select>
-                  <button class="outline-btn" @click="isFullscreen = !isFullscreen">
-                    ⛶ {{ isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ' }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="calendar-toolbar">
-                <div class="nav-month-group">
-                  <button class="icon-nav-btn" @click="calendarStore.prevMonth" title="เดือนก่อนหน้า">
-                    &lt;
-                  </button>
-                  <button class="icon-nav-btn" @click="calendarStore.nextMonth" title="เดือนถัดไป">
-                    &gt;
-                  </button>
-                  <button class="today-btn" @click="calendarStore.goToToday">วันนี้</button>
-                </div>
-
-                <div class="current-month-title">
-                  {{ calendarStore.currentMonthYearLabel }}
-                </div>
-
-                <div class="view-mode-group">
-                  <button
-                    class="view-btn"
-                    :class="{ active: calendarStore.viewMode === 'month' }"
-                    @click="calendarStore.viewMode = 'month'"
-                  >
-                    เดือน
-                  </button>
-                  <button
-                    class="view-btn"
-                    :class="{ active: calendarStore.viewMode === 'week' }"
-                    @click="calendarStore.viewMode = 'week'"
-                  >
-                    สัปดาห์
-                  </button>
-                  <button
-                    class="view-btn"
-                    :class="{ active: calendarStore.viewMode === 'day' }"
-                    @click="calendarStore.viewMode = 'day'"
-                  >
-                    วัน
-                  </button>
-                </div>
-              </div>
-
-              <div class="calendar-grid">
-                <div
-                  class="weekday-header"
-                  v-for="dayName in ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']"
-                  :key="dayName"
-                >
-                  {{ dayName }}
-                </div>
-
-                <div
-                  v-for="(cell, index) in calendarDays"
-                  :key="index"
-                  class="day-cell"
-                  :class="{
-                    empty: !cell.day,
-                    selected: cell.dateStr === calendarStore.selectedDate
-                  }"
-                  @click="cell.day && calendarStore.selectDate(cell.dateStr)"
-                >
-                  <div v-if="cell.day" class="day-number">{{ cell.day }}</div>
-
-                  <div v-if="cell.day" class="events-list">
-                    <div
-                      v-for="event in calendarStore
-                        .getBookingsByDate(cell.dateStr)
-                        .slice(0, calendarStore.displayLimit)"
-                      :key="event.id"
-                      class="event-pill"
-                      :title="`${event.startTime} - ${event.endTime} น. ${event.destination}`"
-                    >
-                      <div class="event-time">{{ event.startTime }} - {{ event.endTime }} น.</div>
-                      <div class="event-dest">{{ event.destination }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <aside v-if="!isFullscreen" class="side-column">
-              <!-- การ์ด 1: พขร. -->
-              <div class="side-card">
-                <div class="side-card-header">
-                  <h3 class="side-card-title">พขร. ไม่พร้อมปฏิบัติงาน</h3>
-                  <span class="badge-green">
-                    {{ calendarStore.totalDrivers - calendarStore.selectedDayUnavailableDrivers.length }}/{{
-                      calendarStore.totalDrivers
-                    }}
-                    พร้อม
-                  </span>
-                </div>
-
-                <div class="side-card-subrow">
-                  <span>{{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}</span>
-                  <div class="mini-nav">
-                    <button class="mini-nav-btn" @click="calendarStore.prevMonth">&lt;</button>
-                    <button class="mini-nav-btn strong" @click="calendarStore.goToToday">วันนี้</button>
-                    <button class="mini-nav-btn" @click="calendarStore.nextMonth">&gt;</button>
-                  </div>
-                </div>
-
-                <div class="driver-status-row">
-                  <div class="driver-tags">
-                    <span
-                      v-for="driver in calendarStore.selectedDayUnavailableDrivers"
-                      :key="driver.id"
-                      class="tag-leave"
-                    >
-                      {{ driver.reason }} +1
-                    </span>
-                    <span v-if="calendarStore.selectedDayUnavailableDrivers.length === 0" class="text-muted">
-                      พร้อมปฏิบัติงานทุกนาย
-                    </span>
-                  </div>
-                  <span class="short-date-label">
-                    {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate).slice(0, -5) }}
-                  </span>
-                </div>
-              </div>
-
-              <!-- การ์ด 2: การใช้รถวันนี้ -->
-              <div class="side-card">
-                <div class="side-card-header">
-                  <h3 class="side-card-title">
-                    <span class="icon-box">📅</span> การใช้รถวันนี้
-                  </h3>
-                  <span class="badge-green">
-                    {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}
-                  </span>
-                </div>
-
-                <div v-if="calendarStore.selectedDayBookings.length > 0" class="booking-detail-list">
-                  <div v-for="item in calendarStore.selectedDayBookings" :key="item.id" class="booking-item">
-                    <div class="booking-time">{{ item.startTime }} - {{ item.endTime }} น.</div>
-                    <div class="booking-dest">{{ item.destination }}</div>
-                    <div class="booking-purpose-row">
-                      <span class="booking-purpose">{{ item.purpose }}</span>
-                      <span class="plate-badge">{{ item.licensePlate }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div v-else class="empty-state">ไม่มีรายการ</div>
-
-                <button class="full-green-btn" @click="switchTab('history')">
-                  ⊞ ทะเบียนการจองทั้งหมด
-                </button>
-              </div>
-
-              <!-- การ์ด 3: การใช้รถพรุ่งนี้ -->
-              <div class="side-card">
-                <div class="side-card-header">
-                  <h3 class="side-card-title">
-                    <span class="icon-box">📅</span> การใช้รถพรุ่งนี้
-                  </h3>
-                  <span class="badge-green">
-                    {{ calendarStore.formatThaiShortDate(calendarStore.nextDayDateStr) }}
-                  </span>
-                </div>
-
-                <div v-if="calendarStore.nextDayBookings.length > 0" class="booking-detail-list">
-                  <div v-for="item in calendarStore.nextDayBookings" :key="item.id" class="booking-item">
-                    <div class="booking-time">{{ item.startTime }} - {{ item.endTime }} น.</div>
-                    <div class="booking-dest">{{ item.destination }}</div>
-                    <div class="booking-purpose-row">
-                      <span class="booking-purpose">{{ item.purpose }}</span>
-                      <span class="plate-badge">{{ item.licensePlate }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div v-else class="empty-state">ไม่มีรายการ</div>
-
-                <button class="full-green-btn" @click="switchTab('history')">
-                  ⊞ ทะเบียนการจองทั้งหมด
-                </button>
-              </div>
-            </aside>
-          </div>
-
-          <!-- หน้าที่ 2: ทะเบียนประวัติการจอง -->
-          <div v-else-if="activeTab === 'history'" key="history" class="panel-card">
-            <div class="panel-header">
-              <div>
-                <h2 class="card-title">ทะเบียนประวัติการขอใช้รถยนต์ส่วนกลาง</h2>
-                <p class="panel-subtitle">
-                  แสดงรายการคำขอใช้รถทั้งหมด ({{ filteredBookings.length }} รายการ)
-                </p>
-              </div>
-
-              <div class="filter-bar">
-                <div class="search-box">
-                  <span class="search-icon">🔍</span>
-                  <input
-                    v-model="searchQuery"
-                    type="text"
-                    placeholder="ค้นหาสถานที่, ทะเบียนรถ, พขร..."
-                    class="search-input"
-                  />
-                </div>
-
-                <select v-model="statusFilter" class="select-limit">
-                  <option value="all">สถานะทั้งหมด</option>
-                  <option value="approved">อนุมัติแล้ว</option>
-                  <option value="pending">รออนุมัติ</option>
-                </select>
-              </div>
+        <main class="main-container">
+          <!-- หัวข้อหน้า + ปุ่มจองรถ + ปุ่มย้อนกลับ -->
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">ระบบจองรถ / ปฏิทินการใช้รถ</h1>
+              <p class="page-subtitle">ดูรายการตามวัน เวลา และกำหนดการที่เกี่ยวข้อง</p>
             </div>
 
-            <div class="table-wrapper">
-              <table class="history-table">
-                <thead>
-                  <tr>
-                    <th>รหัสคำขอ</th>
-                    <th>วันที่เดินทาง</th>
-                    <th>ช่วงเวลา</th>
-                    <th>สถานที่ปลายทาง / ภารกิจ</th>
-                    <th>ทะเบียนรถ</th>
-                    <th>พนักงานขับรถ</th>
-                    <th>สถานะ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="item in filteredBookings" :key="item.id">
-                    <td class="font-mono">{{ item.id }}</td>
-                    <td class="nowrap">{{ calendarStore.formatThaiShortDate(item.date) }}</td>
-                    <td class="nowrap text-green">{{ item.startTime }} - {{ item.endTime }} น.</td>
-                    <td>
-                      <div class="dest-main">{{ item.destination }}</div>
-                      <div class="purpose-sub">{{ item.purpose }}</div>
-                    </td>
-                    <td class="nowrap">
-                      <span class="plate-badge">{{ item.licensePlate }}</span>
-                    </td>
-                    <td class="nowrap">{{ item.driverName }}</td>
-                    <td class="nowrap">
-                      <span
-                        class="status-pill"
-                        :class="item.status === 'approved' ? 'approved' : 'pending'"
+            <div class="header-action-group">
+              <button class="primary-book-btn" @click="isBookingMode = true">
+                <span class="plus-circle">+</span> จองรถยนต์ส่วนกลาง
+              </button>
+              <button class="back-btn" @click="handleLogout">← ย้อนกลับ</button>
+            </div>
+          </div>
+
+          <!-- แถบปุ่มสลับหน้า (Tabs) -->
+          <div class="tab-bar">
+            <button
+              class="tab-btn"
+              :class="{ active: activeTab === 'calendar' }"
+              @click="switchTab('calendar')"
+            >
+              ปฏิทินการใช้รถพยาบาล
+            </button>
+            <button
+              class="tab-btn"
+              :class="{ active: activeTab === 'history' }"
+              @click="switchTab('history')"
+            >
+              ทะเบียนประวัติการจอง
+            </button>
+            <button
+              class="tab-btn"
+              :class="{ active: activeTab === 'manual' }"
+              @click="switchTab('manual')"
+            >
+              คู่มือ
+            </button>
+          </div>
+
+          <!-- พื้นที่สไลด์เปลี่ยนหน้า -->
+          <div class="slide-viewport">
+            <Transition :name="slideDirection" mode="out-in">
+              <!-- หน้าที่ 1: ปฏิทินการใช้รถ -->
+              <div
+                v-if="activeTab === 'calendar'"
+                key="calendar"
+                class="content-grid"
+                :class="{ fullscreen: isFullscreen }"
+              >
+                <section class="calendar-card">
+                  <div class="calendar-card-header">
+                    <h2 class="card-title">ปฏิทินการขอใช้รถยนต์</h2>
+                    <div class="header-controls">
+                      <span class="control-label">การแสดงผล</span>
+                      <select v-model="calendarStore.displayLimit" class="select-limit">
+                        <option :value="3">3 รายการ</option>
+                        <option :value="5">5 รายการ</option>
+                        <option :value="10">ทั้งหมด</option>
+                      </select>
+                      <button class="outline-btn" @click="isFullscreen = !isFullscreen">
+                        ⛶ {{ isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ' }}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="calendar-toolbar">
+                    <div class="nav-month-group">
+                      <button class="icon-nav-btn" @click="calendarStore.prevMonth">&lt;</button>
+                      <button class="icon-nav-btn" @click="calendarStore.nextMonth">&gt;</button>
+                      <button class="today-btn" @click="calendarStore.goToToday">วันนี้</button>
+                    </div>
+
+                    <div class="current-month-title">
+                      {{ calendarStore.currentMonthYearLabel }}
+                    </div>
+
+                    <div class="view-mode-group">
+                      <button
+                        class="view-btn"
+                        :class="{ active: calendarStore.viewMode === 'month' }"
+                        @click="calendarStore.viewMode = 'month'"
                       >
-                        {{ item.status === 'approved' ? '✓ อนุมัติแล้ว' : '⏳ รออนุมัติ' }}
+                        เดือน
+                      </button>
+                      <button
+                        class="view-btn"
+                        :class="{ active: calendarStore.viewMode === 'week' }"
+                        @click="calendarStore.viewMode = 'week'"
+                      >
+                        สัปดาห์
+                      </button>
+                      <button
+                        class="view-btn"
+                        :class="{ active: calendarStore.viewMode === 'day' }"
+                        @click="calendarStore.viewMode = 'day'"
+                      >
+                        วัน
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="calendar-grid">
+                    <div
+                      v-for="dayName in ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']"
+                      :key="dayName"
+                      class="weekday-header"
+                    >
+                      {{ dayName }}
+                    </div>
+
+                    <div
+                      v-for="(cell, index) in calendarDays"
+                      :key="index"
+                      class="day-cell"
+                      :class="{
+                        empty: !cell.day,
+                        selected: cell.dateStr === calendarStore.selectedDate
+                      }"
+                      @click="cell.day && calendarStore.selectDate(cell.dateStr)"
+                    >
+                      <div v-if="cell.day" class="day-number">{{ cell.day }}</div>
+
+                      <div v-if="cell.day" class="events-list">
+                        <div
+                          v-for="event in calendarStore
+                            .getBookingsByDate(cell.dateStr)
+                            .slice(0, calendarStore.displayLimit)"
+                          :key="event.id"
+                          class="event-pill"
+                          :title="`${event.startTime} - ${event.endTime} น. ${event.destination} (ผู้จอง: ${event.requesterName})`"
+                        >
+                          <div class="event-time">{{ event.startTime }} - {{ event.endTime }} น.</div>
+                          <div class="event-dest">{{ event.destination }}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <aside v-if="!isFullscreen" class="side-column">
+                  <div class="side-card">
+                    <div class="side-card-header">
+                      <h3 class="side-card-title">พขร. ไม่พร้อมปฏิบัติงาน</h3>
+                      <span class="badge-green">
+                        {{ calendarStore.totalDrivers - calendarStore.selectedDayUnavailableDrivers.length }}/{{
+                          calendarStore.totalDrivers
+                        }}
+                        พร้อม
                       </span>
-                    </td>
-                  </tr>
+                    </div>
 
-                  <tr v-if="filteredBookings.length === 0">
-                    <td colspan="7" class="empty-table-cell">ไม่พบข้อมูลรายการจองที่ค้นหา</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                    <div class="side-card-subrow">
+                      <span>{{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}</span>
+                      <div class="mini-nav">
+                        <button class="mini-nav-btn" @click="calendarStore.prevMonth">&lt;</button>
+                        <button class="mini-nav-btn strong" @click="calendarStore.goToToday">วันนี้</button>
+                        <button class="mini-nav-btn" @click="calendarStore.nextMonth">&gt;</button>
+                      </div>
+                    </div>
+
+                    <div class="driver-status-row">
+                      <div class="driver-tags">
+                        <span
+                          v-for="driver in calendarStore.selectedDayUnavailableDrivers"
+                          :key="driver.id"
+                          class="tag-leave"
+                        >
+                          {{ driver.reason }} +1
+                        </span>
+                        <span v-if="calendarStore.selectedDayUnavailableDrivers.length === 0" class="text-muted">
+                          พร้อมปฏิบัติงานทุกนาย
+                        </span>
+                      </div>
+                      <span class="short-date-label">
+                        {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate).slice(0, -5) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- การใช้รถวันนี้ (แสดงชื่อผู้ขอจอง) -->
+                  <div class="side-card">
+                    <div class="side-card-header">
+                      <h3 class="side-card-title">
+                        <span class="icon-box">📅</span> การใช้รถวันนี้
+                      </h3>
+                      <span class="badge-green">
+                        {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}
+                      </span>
+                    </div>
+
+                    <div v-if="calendarStore.selectedDayBookings.length > 0" class="booking-detail-list">
+                      <div v-for="item in calendarStore.selectedDayBookings" :key="item.id" class="booking-item">
+                        <div class="booking-time">{{ item.startTime }} - {{ item.endTime }} น.</div>
+                        <div class="booking-dest">{{ item.destination }}</div>
+                        <div class="booking-purpose-row">
+                          <span class="booking-purpose">{{ item.purpose }}</span>
+                          <span class="plate-badge">{{ item.licensePlate }}</span>
+                        </div>
+                        <div class="requester-tag-row">
+                          <span class="requester-label">👤 ผู้ขอจอง:</span>
+                          <span class="requester-value">{{ item.requesterName }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div v-else class="empty-state">ไม่มีรายการ</div>
+
+                    <button class="full-green-btn" @click="switchTab('history')">
+                      ⊞ ทะเบียนการจองทั้งหมด
+                    </button>
+                  </div>
+
+                  <!-- การใช้รถพรุ่งนี้ (แสดงชื่อผู้ขอจอง) -->
+                  <div class="side-card">
+                    <div class="side-card-header">
+                      <h3 class="side-card-title">
+                        <span class="icon-box">📅</span> การใช้รถพรุ่งนี้
+                      </h3>
+                      <span class="badge-green">
+                        {{ calendarStore.formatThaiShortDate(calendarStore.nextDayDateStr) }}
+                      </span>
+                    </div>
+
+                    <div v-if="calendarStore.nextDayBookings.length > 0" class="booking-detail-list">
+                      <div v-for="item in calendarStore.nextDayBookings" :key="item.id" class="booking-item">
+                        <div class="booking-time">{{ item.startTime }} - {{ item.endTime }} น.</div>
+                        <div class="booking-dest">{{ item.destination }}</div>
+                        <div class="booking-purpose-row">
+                          <span class="booking-purpose">{{ item.purpose }}</span>
+                          <span class="plate-badge">{{ item.licensePlate }}</span>
+                        </div>
+                        <div class="requester-tag-row">
+                          <span class="requester-label">👤 ผู้ขอจอง:</span>
+                          <span class="requester-value">{{ item.requesterName }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div v-else class="empty-state">ไม่มีรายการ</div>
+
+                    <button class="full-green-btn" @click="switchTab('history')">
+                      ⊞ ทะเบียนการจองทั้งหมด
+                    </button>
+                  </div>
+                </aside>
+              </div>
+
+              <!-- หน้าที่ 2: ทะเบียนประวัติการจอง -->
+              <div v-else-if="activeTab === 'history'" key="history" class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="card-title">ทะเบียนประวัติการขอใช้รถยนต์ส่วนกลาง</h2>
+                    <p class="panel-subtitle">
+                      แสดงรายการคำขอใช้รถทั้งหมด ({{ filteredBookings.length }} รายการ)
+                    </p>
+                  </div>
+
+                  <div class="filter-bar">
+                    <div class="search-box">
+                      <span class="search-icon">🔍</span>
+                      <input
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="ค้นหาชื่อผู้จอง, สถานที่, ทะเบียนรถ..."
+                        class="search-input"
+                      />
+                    </div>
+
+                    <select v-model="statusFilter" class="select-limit">
+                      <option value="all">สถานะทั้งหมด</option>
+                      <option value="approved">อนุมัติแล้ว</option>
+                      <option value="pending">รออนุมัติ</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="table-wrapper">
+                  <table class="history-table">
+                    <thead>
+                      <tr>
+                        <th>รหัสคำขอ</th>
+                        <th>วันที่เดินทาง</th>
+                        <th>ช่วงเวลา</th>
+                        <th>ผู้ขอจองรถ</th>
+                        <th>สถานที่ปลายทาง / ภารกิจ</th>
+                        <th>ทะเบียนรถ</th>
+                        <th>พนักงานขับรถ</th>
+                        <th>สถานะ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="item in filteredBookings" :key="item.id">
+                        <td class="font-mono">{{ item.id }}</td>
+                        <td class="nowrap">{{ calendarStore.formatThaiShortDate(item.date) }}</td>
+                        <td class="nowrap text-green">{{ item.startTime }} - {{ item.endTime }} น.</td>
+                        <td class="nowrap">
+                          <div class="dest-main">{{ item.requesterName }}</div>
+                          <div class="purpose-sub">{{ item.requesterDepartment || 'หน่วยงานส่วนกลาง' }}</div>
+                        </td>
+                        <td>
+                          <div class="dest-main">{{ item.destination }}</div>
+                          <div class="purpose-sub">{{ item.purpose }}</div>
+                        </td>
+                        <td class="nowrap">
+                          <span class="plate-badge">{{ item.licensePlate }}</span>
+                        </td>
+                        <td class="nowrap">{{ item.driverName }}</td>
+                        <td class="nowrap">
+                          <span
+                            class="status-pill"
+                            :class="item.status === 'approved' ? 'approved' : 'pending'"
+                          >
+                            {{ item.status === 'approved' ? '✓ อนุมัติแล้ว' : '⏳ รออนุมัติ' }}
+                          </span>
+                        </td>
+                      </tr>
+
+                      <tr v-if="filteredBookings.length === 0">
+                        <td colspan="8" class="empty-table-cell">ไม่พบข้อมูลรายการจองที่ค้นหา</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- หน้าที่ 3: คู่มือการใช้งาน -->
+              <div v-else-if="activeTab === 'manual'" key="manual" class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="card-title">คู่มือการใช้งานระบบบริหารยานพาหนะส่วนกลาง</h2>
+                    <p class="panel-subtitle">ขั้นตอนและแนวทางปฏิบัติในการตรวจสอบและขอใช้รถยนต์ราชการ</p>
+                  </div>
+                  <span class="badge-green">เวอร์ชัน 1.0 (พ.ศ. 2569)</span>
+                </div>
+
+                <div class="manual-grid">
+                  <div class="manual-step-card">
+                    <div class="step-badge">1</div>
+                    <h3 class="step-title">ตรวจสอบปฏิทินการใช้รถ</h3>
+                    <p class="step-desc">
+                      เลือกดูรายการใช้รถรายเดือน รายสัปดาห์ หรือคลิกที่วันที่ต้องการบนปฏิทินเพื่อตรวจสอบรถว่างและคิวงานของพนักงานขับรถ
+                    </p>
+                  </div>
+
+                  <div class="manual-step-card">
+                    <div class="step-badge">2</div>
+                    <h3 class="step-title">กดปุ่มจองรถยนต์ส่วนกลาง</h3>
+                    <p class="step-desc">
+                      กดปุ่ม "+ จองรถยนต์ส่วนกลาง" มุมขวาบนเพื่อระบุวันที่เดินทาง เวลาไป-กลับ สถานที่ปลายทาง และรายชื่อผู้ร่วมเดินทาง
+                    </p>
+                  </div>
+
+                  <div class="manual-step-card">
+                    <div class="step-badge">3</div>
+                    <h3 class="step-title">ตรวจสอบทะเบียนประวัติการจอง</h3>
+                    <p class="step-desc">
+                      กดที่แท็บ "ทะเบียนประวัติการจอง" เพื่อค้นหาชื่อผู้ขอจอง เลขทะเบียนรถ ชื่อ พขร. และติดตามสถานะการอนุมัติคำขอ
+                    </p>
+                  </div>
+
+                  <div class="manual-step-card">
+                    <div class="step-badge">4</div>
+                    <h3 class="step-title">ติดต่อศูนย์เทคโนโลยีสารสนเทศ</h3>
+                    <p class="step-desc">
+                      หากพบปัญหาในการเข้าสู่ระบบ ข้อมูลไม่ตรง หรือต้องการแก้ไขสิทธิ์ผู้ใช้งาน กรุณาติดต่อฝ่ายสนับสนุน โทร. 1234
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </Transition>
           </div>
-
-          <!-- หน้าที่ 3: คู่มือการใช้งาน -->
-          <div v-else-if="activeTab === 'manual'" key="manual" class="panel-card">
-            <div class="panel-header">
-              <div>
-                <h2 class="card-title">คู่มือการใช้งานระบบบริหารยานพาหนะส่วนกลาง</h2>
-                <p class="panel-subtitle">ขั้นตอนและแนวทางปฏิบัติในการตรวจสอบและขอใช้รถยนต์ราชการ</p>
-              </div>
-              <span class="badge-green">เวอร์ชัน 1.0 (พ.ศ. 2569)</span>
-            </div>
-
-            <div class="manual-grid">
-              <div class="manual-step-card">
-                <div class="step-badge">1</div>
-                <h3 class="step-title">ตรวจสอบปฏิทินการใช้รถ</h3>
-                <p class="step-desc">
-                  เลือกดูรายการใช้รถรายเดือน รายสัปดาห์ หรือคลิกที่วันที่ต้องการบนปฏิทินเพื่อตรวจสอบรถว่างและคิวงานของพนักงานขับรถ (พขร.)
-                </p>
-              </div>
-
-              <div class="manual-step-card">
-                <div class="step-badge">2</div>
-                <h3 class="step-title">เช็กความพร้อมพนักงานขับรถ</h3>
-                <p class="step-desc">
-                  ตรวจสอบสถานะ พขร. ที่การ์ดมุมขวาบน เพื่อดูจำนวนพนักงานขับรถที่พร้อมปฏิบัติงานและรายการลาป่วย/ลากิจในแต่ละวัน
-                </p>
-              </div>
-
-              <div class="manual-step-card">
-                <div class="step-badge">3</div>
-                <h3 class="step-title">ตรวจสอบทะเบียนประวัติการจอง</h3>
-                <p class="step-desc">
-                  กดที่แท็บ "ทะเบียนประวัติการจอง" หรือปุ่ม "ทะเบียนการจองทั้งหมด" เพื่อค้นหาเลขทะเบียนรถ ชื่อ พขร. และสถานะการอนุมัติ
-                </p>
-              </div>
-
-              <div class="manual-step-card">
-                <div class="step-badge">4</div>
-                <h3 class="step-title">ติดต่อศูนย์เทคโนโลยีสารสนเทศ</h3>
-                <p class="step-desc">
-                  หากพบปัญหาในการเข้าสู่ระบบ ข้อมูลไม่ตรง หรือต้องการแก้ไขสิทธิ์ผู้ใช้งาน กรุณาติดต่อฝ่ายสนับสนุน โทร. 1234
-                </p>
-              </div>
-            </div>
-          </div>
-        </Transition>
+        </main>
       </div>
-    </main>
+    </Transition>
   </div>
 </template>
 
@@ -505,19 +534,33 @@ const handleLogout = () => {
   overflow-x: hidden;
 }
 
-/* Transition สไลด์เปลี่ยนหน้าแบบสมูท */
+.dashboard-body {
+  position: relative;
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+
 .slide-viewport {
   position: relative;
   overflow: hidden;
 }
-
 .slide-left-enter-active,
 .slide-left-leave-active,
 .slide-right-enter-active,
 .slide-right-leave-active {
   transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-
 .slide-left-enter-from {
   opacity: 0;
   transform: translateX(36px);
@@ -526,7 +569,6 @@ const handleLogout = () => {
   opacity: 0;
   transform: translateX(-36px);
 }
-
 .slide-right-enter-from {
   opacity: 0;
   transform: translateX(-36px);
@@ -536,7 +578,6 @@ const handleLogout = () => {
   transform: translateX(36px);
 }
 
-/* Navbar */
 .navbar {
   background-color: #0b3b28;
   color: #ffffff;
@@ -546,14 +587,13 @@ const handleLogout = () => {
   align-items: center;
   justify-content: space-between;
   position: relative;
-  z-index: 10;
+  z-index: 20;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .nav-brand {
   font-weight: 700;
   font-size: 0.95rem;
-  letter-spacing: 0.2px;
 }
 
 .nav-right {
@@ -577,17 +617,12 @@ const handleLogout = () => {
   padding: 0.38rem 0.75rem;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.22s ease;
 }
 
 .nav-link-btn:hover {
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.1);
-  transform: translateY(-1px);
-}
-
-.nav-link-btn:active {
-  transform: scale(0.97);
 }
 
 .nav-link-btn.active {
@@ -602,7 +637,6 @@ const handleLogout = () => {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
-/* ป้ายชื่อผู้ใช้งาน + ตำแหน่ง บน Navbar */
 .nav-user-badge {
   display: flex;
   align-items: center;
@@ -611,11 +645,6 @@ const handleLogout = () => {
   border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 0.25rem 0.7rem 0.25rem 0.35rem;
   border-radius: 999px;
-  transition: background-color 0.2s ease;
-}
-
-.nav-user-badge:hover {
-  background-color: rgba(255, 255, 255, 0.16);
 }
 
 .nav-avatar {
@@ -658,23 +687,17 @@ const handleLogout = () => {
   font-size: 0.78rem;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
 }
 
 .logout-btn:hover {
   background-color: #dc2626;
   border-color: #dc2626;
-  transform: translateY(-1px);
 }
 
-.logout-btn:active {
-  transform: scale(0.96);
-}
-
-/* พื้นหลังสีเขียวมิ้นต์ */
 .top-bg {
   position: absolute;
-  top: 52px;
+  top: 0;
   left: 0;
   right: 0;
   height: 200px;
@@ -703,7 +726,6 @@ const handleLogout = () => {
   background-color: rgba(255, 255, 255, 0.25);
 }
 
-/* Main Container */
 .main-container {
   position: relative;
   z-index: 1;
@@ -732,27 +754,59 @@ const handleLogout = () => {
   margin: 0;
 }
 
+.header-action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.primary-book-btn {
+  background-color: #147a55;
+  color: #ffffff;
+  border: none;
+  padding: 0.48rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(20, 122, 85, 0.28);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.primary-book-btn:hover {
+  background-color: #0f6244;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(20, 122, 85, 0.35);
+}
+
+.plus-circle {
+  background-color: rgba(255, 255, 255, 0.22);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+}
+
 .back-btn {
   background-color: #ffffff;
   border: 1px solid #e5e7eb;
   color: #374151;
-  padding: 0.4rem 0.9rem;
+  padding: 0.45rem 0.9rem;
   border-radius: 8px;
   font-size: 0.8rem;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.back-btn:hover {
-  background-color: #f9fafb;
-  border-color: #d1d5db;
-  transform: translateX(-2px);
-}
-
-/* Tabs */
 .tab-bar {
   display: flex;
   gap: 0.6rem;
@@ -770,17 +824,13 @@ const handleLogout = () => {
   font-family: inherit;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.22s ease;
 }
 
 .tab-btn:hover:not(.active) {
   background-color: #f0fdf4;
   color: #147a55;
   transform: translateY(-1px);
-}
-
-.tab-btn:active {
-  transform: scale(0.97);
 }
 
 .tab-btn.active {
@@ -790,7 +840,6 @@ const handleLogout = () => {
   box-shadow: 0 3px 8px rgba(20, 122, 85, 0.25);
 }
 
-/* Grid 2 คอลัมน์ (หน้าปฏิทิน) */
 .content-grid {
   display: grid;
   grid-template-columns: 1fr 330px;
@@ -854,17 +903,8 @@ const handleLogout = () => {
   font-family: inherit;
   color: #374151;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.select-limit:hover,
-.outline-btn:hover {
-  border-color: #147a55;
-  color: #147a55;
-  background-color: #f0fdf4;
-}
-
-/* หน้าทะเบียนประวัติการจอง */
 .filter-bar {
   display: flex;
   align-items: center;
@@ -891,13 +931,6 @@ const handleLogout = () => {
   font-size: 0.8rem;
   font-family: inherit;
   width: 240px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #147a55;
-  box-shadow: 0 0 0 3px rgba(20, 122, 85, 0.12);
 }
 
 .table-wrapper {
@@ -925,24 +958,10 @@ const handleLogout = () => {
 .history-table td {
   padding: 0.75rem 0.9rem;
   border-bottom: 1px solid #f3f4f6;
-  vertical-align: middle;
-}
-
-.history-table tbody tr {
-  transition: background-color 0.15s ease;
-}
-
-.history-table tbody tr:hover {
-  background-color: #f8fcfa;
-}
-
-.history-table tbody tr:last-child td {
-  border-bottom: none;
 }
 
 .font-mono {
   font-weight: 600;
-  color: #374151;
 }
 
 .nowrap {
@@ -988,7 +1007,6 @@ const handleLogout = () => {
   color: #6b7280;
 }
 
-/* หน้าคู่มือการใช้งาน */
 .manual-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1001,12 +1019,6 @@ const handleLogout = () => {
   border: 1px solid #d9ece4;
   border-radius: 10px;
   padding: 1.2rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.manual-step-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(20, 122, 85, 0.08);
 }
 
 .step-badge {
@@ -1037,7 +1049,6 @@ const handleLogout = () => {
   margin: 0;
 }
 
-/* Toolbar & ปฏิทิน */
 .calendar-toolbar {
   display: flex;
   justify-content: space-between;
@@ -1058,21 +1069,12 @@ const handleLogout = () => {
   padding: 0.3rem 0.65rem;
   font-size: 0.8rem;
   font-family: inherit;
-  color: #374151;
   cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.icon-nav-btn:hover,
-.today-btn:hover {
-  background-color: #e5e7eb;
-  color: #111827;
 }
 
 .current-month-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #111827;
 }
 
 .view-mode-group {
@@ -1091,7 +1093,6 @@ const handleLogout = () => {
   font-family: inherit;
   color: #4b5563;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .view-btn.active {
@@ -1127,7 +1128,7 @@ const handleLogout = () => {
   border-bottom: 1px solid #e5e7eb;
   background-color: #ffffff;
   cursor: pointer;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 
 .day-cell:hover:not(.empty):not(.selected) {
@@ -1170,12 +1171,6 @@ const handleLogout = () => {
   font-size: 0.65rem;
   color: #147a55;
   line-height: 1.2;
-  transition: transform 0.15s ease, background-color 0.15s ease;
-}
-
-.event-pill:hover {
-  background-color: #d1fae5;
-  transform: translateY(-1px);
 }
 
 .event-time {
@@ -1212,7 +1207,6 @@ const handleLogout = () => {
 .side-card-title {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #111827;
   margin: 0;
   display: flex;
   align-items: center;
@@ -1256,12 +1250,6 @@ const handleLogout = () => {
   font-family: inherit;
   color: #4b5563;
   cursor: pointer;
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-
-.mini-nav-btn:hover {
-  background-color: #f3f4f6;
 }
 
 .mini-nav-btn.strong {
@@ -1283,11 +1271,7 @@ const handleLogout = () => {
   border-radius: 999px;
 }
 
-.text-muted {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
+.text-muted,
 .short-date-label {
   font-size: 0.75rem;
   color: #6b7280;
@@ -1298,13 +1282,15 @@ const handleLogout = () => {
 }
 
 .booking-item {
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.6rem;
   border-bottom: 1px solid #f3f4f6;
 }
 
 .booking-item:last-child {
   border-bottom: none;
   padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .booking-time {
@@ -1331,6 +1317,25 @@ const handleLogout = () => {
 .booking-purpose {
   font-size: 0.75rem;
   color: #6b7280;
+}
+
+.requester-tag-row {
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed #e5e7eb;
+  font-size: 0.74rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.requester-label {
+  color: #6b7280;
+}
+
+.requester-value {
+  font-weight: 600;
+  color: #0d3b28;
 }
 
 .plate-badge {
@@ -1361,16 +1366,10 @@ const handleLogout = () => {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
 }
 
 .full-green-btn:hover {
   background-color: #0f6244;
-  transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(20, 122, 85, 0.25);
-}
-
-.full-green-btn:active {
-  transform: scale(0.98);
 }
 </style>
