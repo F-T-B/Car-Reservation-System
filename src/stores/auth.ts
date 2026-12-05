@@ -1,77 +1,86 @@
-import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import { useRouter } from 'vue-router'
+import { ref, computed } from 'vue'
 
-export interface UserProfile {
-  employeeId: string
+export type UserRole = 'requester' | 'staff'
+
+export interface UserAccount {
+  username: string
+  password?: string
   fullName: string
   department: string
-  role: string
+  role: UserRole
+  roleLabel: string
 }
 
+const STORAGE_KEY = 'gov_vehicle_auth_user_v2'
+
+export const MOCK_ACCOUNTS: UserAccount[] = [
+  {
+    username: '67160068',
+    password: 'deadtrigger01',
+    fullName: 'สมชาย ใจดี',
+    department: 'กองบริหารการคลัง',
+    role: 'requester',
+    roleLabel: 'ผู้ขอจองเช่ารถ'
+  },
+  {
+    username: 'staff01',
+    password: 'staff1234',
+    fullName: 'วิภาดา รักงาน',
+    department: 'งานบริหารทั่วไป (เจ้าหน้าที่จัดรถ)',
+    role: 'staff',
+    roleLabel: 'เจ้าหน้าที่'
+  }
+]
+
 export const useAuthStore = defineStore('auth', () => {
-  const router = useRouter()
+  const savedRaw = localStorage.getItem(STORAGE_KEY)
+  const user = ref<UserAccount | null>(savedRaw ? JSON.parse(savedRaw) : null)
 
-  const token = ref<string | null>(localStorage.getItem('token') || sessionStorage.getItem('token'))
-  const user = ref<UserProfile | null>(
-    JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null')
-  )
-  const isLoading = ref(false)
-  const errorMessage = ref<string | null>(null)
+  const isAuthenticated = computed(() => !!user.value)
+  const isStaff = computed(() => user.value?.role === 'staff')
+  const isRequester = computed(() => user.value?.role === 'requester')
 
-  const isAuthenticated = computed(() => !!token.value)
+  const login = (usernameInput: string, passwordInput: string) => {
+    const cleanUser = usernameInput.trim()
+    const found = MOCK_ACCOUNTS.find(
+      (acc) => acc.username === cleanUser && acc.password === passwordInput
+    )
 
-  const login = async (employeeId: string, password: string, rememberMe: boolean) => {
-    isLoading.value = true
-    errorMessage.value = null
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 600))
-
-      if (employeeId !== '67160068' || password !== 'deadtrigger01') {
-        throw new Error('รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง')
+    if (!found) {
+      return {
+        success: false,
+        message: 'รหัสผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง'
       }
+    }
 
-      const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mocktoken67160068'
-      const mockUser: UserProfile = {
-        employeeId: '67160068',
-        fullName: 'สมชาย ใจดี',
-        department: 'กองบริหารการคลัง',
-        role: 'เจ้าหน้าที่การเงิน'
-      }
+    const sessionUser: UserAccount = {
+      username: found.username,
+      fullName: found.fullName,
+      department: found.department,
+      role: found.role,
+      roleLabel: found.roleLabel
+    }
 
-      token.value = mockToken
-      user.value = mockUser
+    user.value = sessionUser
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser))
 
-      const storage = rememberMe ? localStorage : sessionStorage
-      storage.setItem('token', mockToken)
-      storage.setItem('user', JSON.stringify(mockUser))
-
-      return true
-    } catch (error: any) {
-      errorMessage.value = error.message || 'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง'
-      return false
-    } finally {
-      isLoading.value = false
+    return {
+      success: true,
+      user: sessionUser
     }
   }
 
   const logout = () => {
-    token.value = null
     user.value = null
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    sessionStorage.removeItem('token')
-    sessionStorage.removeItem('user')
-    router.push('/')
+    localStorage.removeItem(STORAGE_KEY)
   }
 
   return {
-    token,
     user,
-    isLoading,
-    errorMessage,
     isAuthenticated,
+    isStaff,
+    isRequester,
     login,
     logout
   }

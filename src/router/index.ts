@@ -1,10 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 import Login from '../Login.vue'
 import CalendarPage from '../CalendarPage.vue'
-import { useAuthStore } from '../stores/auth'
-import MyBookingsModal from '../MyBookingsModal.vue'
+import StaffDashboardPage from '../StaffDashboardPage.vue'
+
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(),
   routes: [
     {
       path: '/',
@@ -15,21 +16,36 @@ const router = createRouter({
       path: '/calendar',
       name: 'calendar',
       component: CalendarPage,
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true, role: 'requester' }
     },
     {
-  path: '/my-bookings',
-  name: 'my-bookings',
-  component: MyBookingsModal
-  },
+      path: '/staff',
+      name: 'staff',
+      component: StaffDashboardPage,
+      meta: { requiresAuth: true, role: 'staff' }
+    }
   ]
 })
 
-router.beforeEach((to) => {
+router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore()
+
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    return '/'
+    next('/')
+    return
   }
+
+  if (to.path === '/' && authStore.isAuthenticated) {
+    next(authStore.isStaff ? '/staff' : '/calendar')
+    return
+  }
+
+  if (to.meta.role && authStore.user?.role !== to.meta.role) {
+    next(authStore.isStaff ? '/staff' : '/calendar')
+    return
+  }
+
+  next()
 })
 
 export default router
