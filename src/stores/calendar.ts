@@ -1,213 +1,253 @@
-import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
-export interface CarBooking {
+export interface BookingItem {
   id: string
   date: string
   startTime: string
   endTime: string
   destination: string
   purpose: string
-  distance?: string
-  passengers?: string[]
+  distance: string
+  passengers: string[]
   requesterName: string
-  requesterDepartment?: string
-  licensePlate: string
-  driverName: string
-  status: 'approved' | 'pending'
-}
-
-export interface UnavailableDriver {
-  id: string
-  name: string
-  reason: string
-  date: string
+  requesterDepartment: string
+  status: 'รออนุมัติ' | 'อนุมัติแล้ว' | 'ไม่อนุมัติ' | 'ยกเลิก'
+  submittedAt: string
+  carPlate?: string
+  driverName?: string
 }
 
 export const useCalendarStore = defineStore('calendar', () => {
-  const currentYear = ref(2026)
-  const currentMonth = ref(10) // 10 = พฤศจิกายน
-  const selectedDate = ref('2026-11-27')
-  const viewMode = ref<'month' | 'week' | 'day'>('month')
-  const displayLimit = ref(3)
+  const selectedDate = ref('2026-11-16')
 
-  const bookings = ref<CarBooking[]>([
+  const bookings = ref<BookingItem[]>([
     {
       id: 'BK-001',
-      date: '2026-11-06',
-      startTime: '15:00',
-      endTime: '15:00',
-      destination: 'ผู้อำนวยการศูนย์อนามัยที่ 7',
-      purpose: 'รับ-ส่งผู้บริหารประชุมราชการ',
-      requesterName: 'น.ส.วิภาดา สุขใจ',
-      requesterDepartment: 'กลุ่มงานบริหารทั่วไป',
-      licensePlate: 'กข-1234 ขอนแก่น',
-      driverName: 'นายสมศักดิ์ ขับดี',
-      status: 'approved'
+      date: '2026-12-10',
+      startTime: '08:30',
+      endTime: '16:00',
+      destination: 'โรงพยาบาลตัวอย่าง',
+      purpose: 'ติดต่อราชการ',
+      distance: '14.5 กม.',
+      passengers: [
+        'นายธนกร ชื่นฉ่ำ',
+        'นางสาวนิรชา บุตรเกสร',
+        'นางสาวกัญญาณัฐ น้อยเจริญ',
+        'นายณัฐพล สุดสะอาด',
+        'นายปิยวัฒน์ แซ่อึ้งโดยสาร'
+      ],
+      requesterName: 'สมชาย ใจดี',
+      requesterDepartment: 'กองบริหารการคลัง',
+      status: 'รออนุมัติ',
+      submittedAt: '6 ธ.ค. 2569 10.24 น.'
     },
     {
       id: 'BK-002',
-      date: '2026-11-10',
-      startTime: '08:00',
+      date: '2026-12-11',
+      startTime: '09:00',
       endTime: '15:00',
-      destination: '(ศบส.7) ศูนย์สนับสนุนบริการสุขภาพที่ 7',
-      purpose: 'ตรวจราชการและนิเทศงาน',
-      requesterName: 'นายธนากร รักษ์ดี',
-      requesterDepartment: 'กลุ่มงานคุ้มครองผู้บริโภค',
-      licensePlate: 'นค-4512 ขอนแก่น',
-      driverName: 'นายวิชัย ปลอดภัย',
-      status: 'approved'
+      destination: 'สำนักงานสาธารณสุขจังหวัดขอนแก่น',
+      purpose: 'ประชุมพัฒนาระบบ HDC',
+      distance: '4.2 กม.',
+      passengers: ['นางสาววิภาวี รักดี', 'นายเอกชัย ใจซื่อ', 'นางสุดาพร ดีงาม'],
+      requesterName: 'สมชาย ใจดี',
+      requesterDepartment: 'กองบริหารการคลัง',
+      status: 'อนุมัติแล้ว',
+      submittedAt: '5 ธ.ค. 2569 14.10 น.',
+      carPlate: 'กข 4512 ขอนแก่น',
+      driverName: 'นายสมศักดิ์ มั่นคง'
     },
     {
       id: 'BK-003',
-      date: '2026-11-11',
-      startTime: '06:30',
+      date: '2026-12-15',
+      startTime: '13:00',
       endTime: '16:30',
-      destination: 'สำนักงานสาธารณสุขจังหวัดมหาสารคาม',
-      purpose: 'เข้าร่วมประชุมเชิงปฏิบัติการ',
-      requesterName: 'นางสาวกานดา ศรีเมือง',
-      requesterDepartment: 'กลุ่มงานพัฒนายุทธศาสตร์',
-      licensePlate: 'ขท-8899 ขอนแก่น',
-      driverName: 'นายมานะ อดทน',
-      status: 'approved'
+      destination: 'ศาลากลางจังหวัดขอนแก่น',
+      purpose: 'ส่งเอกสารงบประมาณประจำปี',
+      distance: '5.8 กม.',
+      passengers: ['นายกิตติพงศ์ วงศ์ใหญ่', 'นางสาวอรทัย ใจดี'],
+      requesterName: 'สมชาย ใจดี',
+      requesterDepartment: 'กองบริหารการคลัง',
+      status: 'ไม่อนุมัติ',
+      submittedAt: '4 ธ.ค. 2569 09.15 น.'
     },
     {
       id: 'BK-004',
-      date: '2026-11-27',
-      startTime: '07:00',
-      endTime: '18:00',
+      date: '2026-11-16',
+      startTime: '09:00',
+      endTime: '12:00',
       destination: 'สำนักงานสาธารณสุขจังหวัดขอนแก่น',
-      purpose: 'ประชุมการพัฒนาระบบ HDC',
-      requesterName: 'นายกิตติพงศ์ วงศ์ใหญ่',
-      requesterDepartment: 'กลุ่มงานสุขภาพดิจิทัล',
-      licensePlate: 'ขษ-695 ขอนแก่น',
-      driverName: 'นายสมหมาย ใจซื่อ',
-      status: 'approved'
+      purpose: 'ประชุมชี้แจงแผนงานประจำปี',
+      distance: '4.2 กม.',
+      passengers: ['นางสาววิภาวี รักดี'],
+      requesterName: 'สมชาย ใจดี',
+      requesterDepartment: 'กองบริหารการคลัง',
+      status: 'อนุมัติแล้ว',
+      submittedAt: '12 พ.ย. 2569 11.00 น.',
+      carPlate: 'กข 4512 ขอนแก่น',
+      driverName: 'นายสมศักดิ์ มั่นคง'
     }
   ])
 
-  const totalDrivers = ref(7)
-  const unavailableDrivers = ref<UnavailableDriver[]>([
-    { id: 'D-01', name: 'นายเอกชัย รักงาน', reason: 'ลาป่วย', date: '2026-11-27' }
-  ])
-
-  const thaiMonths = [
+  const thaiMonthsFull = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
     'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
   ]
 
-  const currentMonthYearLabel = computed(() => {
-    return `${thaiMonths[currentMonth.value]} ${currentYear.value + 543}`
-  })
+  const thaiMonthsShort = [
+    'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+    'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+  ]
 
-  const getBookingsByDate = (dateStr: string) => {
-    return bookings.value.filter((b) => b.date === dateStr)
-  }
-
-  const selectedDayBookings = computed(() => {
-    return getBookingsByDate(selectedDate.value)
-  })
-
-  const nextDayDateStr = computed(() => {
-    const d = new Date(selectedDate.value)
-    d.setDate(d.getDate() + 1)
-    return d.toISOString().split('T')[0]
-  })
-
-  const nextDayBookings = computed(() => {
-    return getBookingsByDate(nextDayDateStr.value)
-  })
-
-  const selectedDayUnavailableDrivers = computed(() => {
-    return unavailableDrivers.value.filter((d) => d.date === selectedDate.value)
-  })
-
-  const addBooking = (newBooking: {
-    date: string
-    startTime: string
-    endTime: string
-    destination: string
-    purpose: string
-    distance: string
-    passengers: string[]
-    requesterName: string
-    requesterDepartment?: string
-  }) => {
-    const nextNumber = String(bookings.value.length + 1).padStart(3, '0')
-    bookings.value.push({
-      id: `BK-${nextNumber}`,
-      date: newBooking.date,
-      startTime: newBooking.startTime,
-      endTime: newBooking.endTime,
-      destination: newBooking.destination,
-      purpose: newBooking.purpose || 'ปฏิบัติราชการนอกสถานที่',
-      distance: newBooking.distance,
-      passengers: newBooking.passengers,
-      requesterName: newBooking.requesterName,
-      requesterDepartment: newBooking.requesterDepartment || 'กองบริหารการคลัง',
-      licensePlate: 'รอจัดสรรรถ',
-      driverName: 'รอมอบหมาย พขร.',
-      status: 'pending'
-    })
-    selectedDate.value = newBooking.date
-    const [y, m] = newBooking.date.split('-').map(Number)
-    currentYear.value = y
-    currentMonth.value = m - 1
-  }
-
-  const prevMonth = () => {
-    if (currentMonth.value === 0) {
-      currentMonth.value = 11
-      currentYear.value--
-    } else {
-      currentMonth.value--
-    }
-  }
-
-  const nextMonth = () => {
-    if (currentMonth.value === 11) {
-      currentMonth.value = 0
-      currentYear.value++
-    } else {
-      currentMonth.value++
-    }
-  }
-
-  const goToToday = () => {
-    currentYear.value = 2026
-    currentMonth.value = 10
-    selectedDate.value = '2026-11-27'
-  }
-
-  const selectDate = (dateStr: string) => {
-    selectedDate.value = dateStr
+  const formatThaiFullDate = (dateStr: string) => {
+    if (!dateStr) return '-'
+    const parts = dateStr.split('-')
+    if (parts.length !== 3) return dateStr
+    const year = Number(parts[0]) + 543
+    const month = thaiMonthsFull[Number(parts[1]) - 1] || ''
+    const day = Number(parts[2])
+    return `${day} ${month} ${year}`
   }
 
   const formatThaiShortDate = (dateStr: string) => {
-    const thaiShortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
-    const [y, m, d] = dateStr.split('-').map(Number)
-    return `${d} ${thaiShortMonths[m - 1]} ${y + 543}`
+    if (!dateStr) return '-'
+    const parts = dateStr.split('-')
+    if (parts.length !== 3) return dateStr
+    const year = Number(parts[0]) + 543
+    const month = thaiMonthsShort[Number(parts[1]) - 1] || ''
+    const day = Number(parts[2])
+    return `${day} ${month} ${year}`
+  }
+
+  const setSelectedDate = (dateStr: string) => {
+    selectedDate.value = dateStr
+  }
+
+  const getBookingsByDate = (dateStr: string) => {
+    return bookings.value.filter((b) => b.date === dateStr && b.status !== 'ยกเลิก')
+  }
+
+  const timeToMinutes = (t: string) => {
+    const [h, m] = t.split(':').map(Number)
+    return (h || 0) * 60 + (m || 0)
+  }
+
+  const validateBookingConflict = (
+    date: string,
+    startTime: string,
+    endTime: string,
+    requesterName: string,
+    excludeId?: string
+  ) => {
+    const startMin = timeToMinutes(startTime)
+    const endMin = timeToMinutes(endTime)
+
+    if (endMin <= startMin) {
+      return { valid: false, reason: 'เวลากลับต้องมากกว่าเวลาออกเดินทาง' }
+    }
+
+    const sameDay = bookings.value.filter(
+      (b) =>
+        b.id !== excludeId &&
+        b.date === date &&
+        b.status !== 'ไม่อนุมัติ' &&
+        b.status !== 'ยกเลิก'
+    )
+
+    for (const b of sameDay) {
+      const bStart = timeToMinutes(b.startTime)
+      const bEnd = timeToMinutes(b.endTime)
+      const isOverlap = startMin < bEnd && endMin > bStart
+
+      if (isOverlap && b.requesterName === requesterName) {
+        return {
+          valid: false,
+          reason: `คุณมีรายการจองในช่วงเวลา ${b.startTime} - ${b.endTime} น. อยู่แล้ว`
+        }
+      }
+    }
+
+    return { valid: true, reason: '' }
+  }
+
+  const addBooking = (payload: Omit<BookingItem, 'id' | 'status' | 'submittedAt'>) => {
+    const check = validateBookingConflict(
+      payload.date,
+      payload.startTime,
+      payload.endTime,
+      payload.requesterName
+    )
+    if (!check.valid) {
+      return { success: false, message: check.reason }
+    }
+
+    const now = new Date()
+    const hh = String(now.getHours()).padStart(2, '0')
+    const mm = String(now.getMinutes()).padStart(2, '0')
+    const submittedAt = `${now.getDate()} ${thaiMonthsShort[now.getMonth()]} ${now.getFullYear() + 543} ${hh}.${mm} น.`
+
+    const newItem: BookingItem = {
+      ...payload,
+      id: `BK-${String(bookings.value.length + 1).padStart(3, '0')}`,
+      status: 'รออนุมัติ',
+      submittedAt
+    }
+    bookings.value.unshift(newItem)
+    selectedDate.value = payload.date
+    return { success: true }
+  }
+
+  const updateBooking = (
+    id: string,
+    updated: {
+      date: string
+      startTime: string
+      endTime: string
+      destination: string
+      purpose: string
+      passengers: string[]
+    }
+  ) => {
+    const idx = bookings.value.findIndex((b) => b.id === id)
+    if (idx === -1) return { success: false, message: 'ไม่พบรายการคำขอ' }
+
+    const current = bookings.value[idx]
+    const check = validateBookingConflict(
+      updated.date,
+      updated.startTime,
+      updated.endTime,
+      current.requesterName,
+      id
+    )
+    if (!check.valid) {
+      return { success: false, message: check.reason }
+    }
+
+    bookings.value[idx] = {
+      ...current,
+      ...updated
+    }
+    return { success: true }
+  }
+
+  const cancelBooking = (id: string) => {
+    const item = bookings.value.find((b) => b.id === id)
+    if (item) {
+      item.status = 'ยกเลิก'
+    }
   }
 
   return {
-    currentYear,
-    currentMonth,
     selectedDate,
-    viewMode,
-    displayLimit,
     bookings,
-    totalDrivers,
-    currentMonthYearLabel,
-    selectedDayBookings,
-    nextDayDateStr,
-    nextDayBookings,
-    selectedDayUnavailableDrivers,
+    formatThaiFullDate,
+    formatThaiShortDate,
+    setSelectedDate,
     getBookingsByDate,
+    validateBookingConflict,
     addBooking,
-    prevMonth,
-    nextMonth,
-    goToToday,
-    selectDate,
-    formatThaiShortDate
+    updateBooking,
+    cancelBooking
   }
 })

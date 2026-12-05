@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../Login.vue'
 import CalendarPage from '../CalendarPage.vue'
 import { useAuthStore } from '../stores/auth'
-
+import MyBookingsModal from '../MyBookingsModal.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -16,7 +16,12 @@ const router = createRouter({
       name: 'calendar',
       component: CalendarPage,
       meta: { requiresAuth: true }
-    }
+    },
+    {
+  path: '/my-bookings',
+  name: 'my-bookings',
+  component: MyBookingsModal
+  },
   ]
 })
 
