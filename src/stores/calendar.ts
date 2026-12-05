@@ -6,6 +6,7 @@ export interface BookingItem {
   date: string
   startTime: string
   endTime: string
+  origin: string
   destination: string
   purpose: string
   distance: string
@@ -18,75 +19,83 @@ export interface BookingItem {
   driverName?: string
 }
 
+export const getLocalIsoDate = (offsetDays = 0): string => {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 export const useCalendarStore = defineStore('calendar', () => {
-  const selectedDate = ref('2026-11-16')
+  // ยึดตามวันจริงในเรียลไทม์
+  const todayStr = ref(getLocalIsoDate(0))
+  const selectedDate = ref(getLocalIsoDate(0))
+
+  const refreshRealtimeDate = () => {
+    const latestToday = getLocalIsoDate(0)
+    if (todayStr.value !== latestToday) {
+      if (selectedDate.value === todayStr.value) {
+        selectedDate.value = latestToday
+      }
+      todayStr.value = latestToday
+    }
+  }
 
   const bookings = ref<BookingItem[]>([
     {
       id: 'BK-001',
-      date: '2026-12-10',
+      date: getLocalIsoDate(0),
+      startTime: '09:00',
+      endTime: '12:00',
+      origin: 'สำนักงานสาธารณสุขจังหวัดชลบุรี',
+      destination: 'โรงพยาบาลชลบุรี',
+      purpose: 'ประชุมชี้แจงแผนงานประจำปี',
+      distance: '6.4 กม.',
+      passengers: ['นางสาววิภาวี รักดี', 'นายเอกชัย ใจซื่อ'],
+      requesterName: 'สมชาย ใจดี',
+      requesterDepartment: 'กองบริหารการคลัง',
+      status: 'อนุมัติแล้ว',
+      submittedAt: 'วันนี้ 08.15 น.',
+      carPlate: 'กข 4512 ชลบุรี',
+      driverName: 'นายสมศักดิ์ มั่นคง'
+    },
+    {
+      id: 'BK-002',
+      date: getLocalIsoDate(1),
       startTime: '08:30',
       endTime: '16:00',
-      destination: 'โรงพยาบาลตัวอย่าง',
-      purpose: 'ติดต่อราชการ',
-      distance: '14.5 กม.',
+      origin: 'สำนักงานสาธารณสุขจังหวัดชลบุรี',
+      destination: 'ศาลากลางจังหวัดชลบุรี',
+      purpose: 'ส่งเอกสารงบประมาณประจำปี',
+      distance: '4.8 กม.',
       passengers: [
         'นายธนกร ชื่นฉ่ำ',
         'นางสาวนิรชา บุตรเกสร',
-        'นางสาวกัญญาณัฐ น้อยเจริญ',
-        'นายณัฐพล สุดสะอาด',
-        'นายปิยวัฒน์ แซ่อึ้งโดยสาร'
+        'นางสาวกัญญาณัฐ น้อยเจริญ'
       ],
       requesterName: 'สมชาย ใจดี',
       requesterDepartment: 'กองบริหารการคลัง',
       status: 'รออนุมัติ',
-      submittedAt: '6 ธ.ค. 2569 10.24 น.'
-    },
-    {
-      id: 'BK-002',
-      date: '2026-12-11',
-      startTime: '09:00',
-      endTime: '15:00',
-      destination: 'สำนักงานสาธารณสุขจังหวัดขอนแก่น',
-      purpose: 'ประชุมพัฒนาระบบ HDC',
-      distance: '4.2 กม.',
-      passengers: ['นางสาววิภาวี รักดี', 'นายเอกชัย ใจซื่อ', 'นางสุดาพร ดีงาม'],
-      requesterName: 'สมชาย ใจดี',
-      requesterDepartment: 'กองบริหารการคลัง',
-      status: 'อนุมัติแล้ว',
-      submittedAt: '5 ธ.ค. 2569 14.10 น.',
-      carPlate: 'กข 4512 ขอนแก่น',
-      driverName: 'นายสมศักดิ์ มั่นคง'
+      submittedAt: 'วันนี้ 10.24 น.'
     },
     {
       id: 'BK-003',
-      date: '2026-12-15',
+      date: getLocalIsoDate(4),
       startTime: '13:00',
       endTime: '16:30',
-      destination: 'ศาลากลางจังหวัดขอนแก่น',
-      purpose: 'ส่งเอกสารงบประมาณประจำปี',
-      distance: '5.8 กม.',
+      origin: 'สำนักงานสาธารณสุขจังหวัดชลบุรี',
+      destination: 'โรงพยาบาลบางละมุง',
+      purpose: 'ตรวจราชการและนิเทศงานระบบสารสนเทศ',
+      distance: '42.5 กม.',
       passengers: ['นายกิตติพงศ์ วงศ์ใหญ่', 'นางสาวอรทัย ใจดี'],
       requesterName: 'สมชาย ใจดี',
       requesterDepartment: 'กองบริหารการคลัง',
-      status: 'ไม่อนุมัติ',
-      submittedAt: '4 ธ.ค. 2569 09.15 น.'
-    },
-    {
-      id: 'BK-004',
-      date: '2026-11-16',
-      startTime: '09:00',
-      endTime: '12:00',
-      destination: 'สำนักงานสาธารณสุขจังหวัดขอนแก่น',
-      purpose: 'ประชุมชี้แจงแผนงานประจำปี',
-      distance: '4.2 กม.',
-      passengers: ['นางสาววิภาวี รักดี'],
-      requesterName: 'สมชาย ใจดี',
-      requesterDepartment: 'กองบริหารการคลัง',
       status: 'อนุมัติแล้ว',
-      submittedAt: '12 พ.ย. 2569 11.00 น.',
-      carPlate: 'กข 4512 ขอนแก่น',
-      driverName: 'นายสมศักดิ์ มั่นคง'
+      submittedAt: 'เมื่อวาน 14.10 น.',
+      carPlate: 'นข 8891 ชลบุรี',
+      driverName: 'นายประเสริฐ ศรีสุข'
     }
   ])
 
@@ -204,6 +213,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       date: string
       startTime: string
       endTime: string
+      origin: string
       destination: string
       purpose: string
       passengers: string[]
@@ -239,8 +249,10 @@ export const useCalendarStore = defineStore('calendar', () => {
   }
 
   return {
+    todayStr,
     selectedDate,
     bookings,
+    refreshRealtimeDate,
     formatThaiFullDate,
     formatThaiShortDate,
     setSelectedDate,

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from './stores/auth'
-import { useCalendarStore } from './stores/calendar'
+import { useCalendarStore, getLocalIsoDate } from './stores/calendar'
 
 const props = defineProps<{
   initialDate?: string
@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'submitted'): void
+  (e: 'notify', title: string, message: string, type: 'success' | 'warning' | 'error'): void
 }>()
 
 const authStore = useAuthStore()
@@ -20,9 +21,10 @@ const calendarStore = useCalendarStore()
 const currentUserName = computed(() => authStore.user?.fullName || 'สมชาย ใจดี')
 const currentUserDept = computed(() => authStore.user?.department || 'กองบริหารการคลัง')
 
-const travelDate = ref(props.initialDate || calendarStore.selectedDate || '2026-11-16')
+const travelDate = ref(props.initialDate || calendarStore.selectedDate || getLocalIsoDate(0))
 const startTime = ref('08:00')
 const endTime = ref('08:30')
+const originPlace = ref('สำนักงานสาธารณสุขจังหวัดชลบุรี')
 const destination = ref('')
 const distance = ref('')
 const purpose = ref('')
@@ -32,7 +34,7 @@ const activeTimeDropdown = ref<'start' | 'end' | null>(null)
 const showMapModal = ref(false)
 
 // ==========================================
-// ระบบแผนที่ Leaflet + ค้นหาละเอียดระดับอาคาร/คณะ (Photon + Nominatim)
+// ระบบแผนที่ Leaflet + ค้นหาสถานที่ละเอียด
 // ==========================================
 const mapContainerRef = ref<HTMLElement | null>(null)
 let leafletMap: L.Map | null = null
@@ -75,6 +77,37 @@ const calcDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) 
   return `${(R * c * 1.25).toFixed(1)} กม.`
 }
 
+const resolveOriginNameFromCoords = async (lat: number, lng: number) => {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1&accept-language=th`
+    const res = await fetch(url)
+    const data = await res.json()
+    if (data && data.display_name) {
+      const parts = String(data.display_name)
+        .split(',')
+        .map((s: string) => s.trim())
+      originPlace.value = parts.slice(0, 2).join(', ')
+    }
+  } catch {
+    // คงค่าเริ่มต้น
+  }
+}
+
+onMounted(() => {
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        originCoords.value = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        selectedLat.value = pos.coords.latitude
+        selectedLng.value = pos.coords.longitude
+        resolveOriginNameFromCoords(pos.coords.latitude, pos.coords.longitude)
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 5000 }
+    )
+  }
+})
+
 const updateMapMarkers = (recenterToOrigin = false) => {
   if (!leafletMap) return
   const originLatLng: L.LatLngExpression = [originCoords.value.lat, originCoords.value.lng]
@@ -89,7 +122,6 @@ const updateMapMarkers = (recenterToOrigin = false) => {
   }
 }
 
-// ค้นหาสถานที่แบบละเอียด (ผสาน Photon + Nominatim และให้คะแนนความใกล้พิกัดปัจจุบัน)
 const fetchPlaceSuggestions = async (autoSelectFirst = false) => {
   const query = mapSearchQuery.value.trim()
   if (!query) {
@@ -98,9 +130,7 @@ const fetchPlaceSuggestions = async (autoSelectFirst = false) => {
     return
   }
 
-  if (activeAbortController) {
-    activeAbortController.abort()
-  }
+  if (activeAbortController) activeAbortController.abort()
   activeAbortController = new AbortController()
   const signal = activeAbortController.signal
 
@@ -117,7 +147,6 @@ const fetchPlaceSuggestions = async (autoSelectFirst = false) => {
     const merged: SearchPlaceResult[] = []
     const seenKeys = new Set<string>()
 
-    // 1. ประมวลผลจาก Nominatim (ชื่อภาษาไทยและหน่วยงานราชการ/มหาวิทยาลัยละเอียด)
     if (nominatimRes.status === 'fulfilled' && Array.isArray(nominatimRes.value)) {
       for (const item of nominatimRes.value) {
         const parts = String(item.display_name || '')
@@ -136,7 +165,6 @@ const fetchPlaceSuggestions = async (autoSelectFirst = false) => {
       }
     }
 
-    // 2. ประมวลผลจาก Photon (เก่งเรื่องพิมพ์บางส่วนและสถานที่ย่อยภายในพื้นที่)
     if (photonRes.status === 'fulfilled' && Array.isArray(photonRes.value?.features)) {
       for (const feat of photonRes.value.features) {
         const props = feat.properties || {}
@@ -164,15 +192,12 @@ const fetchPlaceSuggestions = async (autoSelectFirst = false) => {
       chooseMapPlace(searchResults.value[0])
     }
   } catch (err: any) {
-    if (err?.name !== 'AbortError') {
-      searchResults.value = []
-    }
+    if (err?.name !== 'AbortError') searchResults.value = []
   } finally {
     isSearchingPlace.value = false
   }
 }
 
-// ดึงชื่อสถานที่จริงเมื่อผู้ใช้คลิกหรือลากหมุดบนแผนที่ (Reverse Geocoding)
 const reverseGeocodePoint = async (lat: number, lng: number) => {
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=th`
@@ -193,18 +218,13 @@ const reverseGeocodePoint = async (lat: number, lng: number) => {
 
 const handleSearchInput = () => {
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
-
   const q = mapSearchQuery.value.trim()
-  // ถ้ายังไม่พิมพ์ ไม่ต้องแสดง Dropdown
   if (!q) {
     searchResults.value = []
     showSuggestionsDropdown.value = false
     return
   }
-
-  searchDebounceTimer = setTimeout(() => {
-    fetchPlaceSuggestions(false)
-  }, 320)
+  searchDebounceTimer = setTimeout(() => fetchPlaceSuggestions(false), 320)
 }
 
 const clearMapSearch = () => {
@@ -230,6 +250,7 @@ const detectCurrentLocation = (centerMap = false) => {
       }
       isLocatingGps.value = false
       gpsStatusText.value = `อิงพิกัดปัจจุบัน (${originCoords.value.lat.toFixed(4)}, ${originCoords.value.lng.toFixed(4)})`
+      resolveOriginNameFromCoords(pos.coords.latitude, pos.coords.longitude)
       updateMapMarkers(centerMap)
     },
     () => {
@@ -279,7 +300,7 @@ const initInteractiveMap = async () => {
 
   originMarker = L.marker([originCoords.value.lat, originCoords.value.lng], { icon: originIcon })
     .addTo(leafletMap)
-    .bindTooltip('ตำแหน่งปัจจุบันของคุณ', { direction: 'top' })
+    .bindTooltip(`จุดเริ่มต้น: ${originPlace.value}`, { direction: 'top' })
 
   destMarker = L.marker([selectedLat.value, selectedLng.value], {
     icon: destIcon,
@@ -316,7 +337,6 @@ const initInteractiveMap = async () => {
 const openMapPicker = () => {
   mapSearchQuery.value = destination.value
   searchResults.value = []
-  // เปิดมาครั้งแรกยังไม่ขึ้น Dropdown จะขึ้นต่อเมื่อพิมพ์
   showSuggestionsDropdown.value = false
   showMapModal.value = true
   initInteractiveMap()
@@ -328,9 +348,7 @@ const chooseMapPlace = (place: SearchPlaceResult) => {
   selectedLng.value = place.lng
   showSuggestionsDropdown.value = false
   updateMapMarkers(false)
-  if (leafletMap) {
-    leafletMap.flyTo([place.lat, place.lng], 16, { duration: 0.6 })
-  }
+  if (leafletMap) leafletMap.flyTo([place.lat, place.lng], 16, { duration: 0.6 })
 }
 
 const confirmMapLocation = () => {
@@ -344,6 +362,7 @@ const confirmMapLocation = () => {
     selectedLng.value
   )
   showMapModal.value = false
+  emit('notify', 'ปักหมุดปลายทางสำเร็จ', `${placeName} (ระยะทางประมาณ ${distance.value})`, 'success')
 }
 
 const allTimeSlots = computed(() => {
@@ -362,8 +381,9 @@ const selectTime = (slot: string) => {
   activeTimeDropdown.value = null
 }
 
-const popupYear = ref(Number(travelDate.value.split('-')[0]) || 2026)
-const popupMonth = ref((Number(travelDate.value.split('-')[1]) || 11) - 1)
+const nowReal = new Date()
+const popupYear = ref(Number(travelDate.value.split('-')[0]) || nowReal.getFullYear())
+const popupMonth = ref((Number(travelDate.value.split('-')[1]) || nowReal.getMonth() + 1) - 1)
 const popupViewMode = ref<'month' | 'week' | 'day'>('month')
 const thaiMonths = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -387,6 +407,13 @@ const popupCells = computed(() => {
   return list
 })
 
+const jumpPopupToday = () => {
+  const d = new Date()
+  popupYear.value = d.getFullYear()
+  popupMonth.value = d.getMonth()
+  travelDate.value = getLocalIsoDate(0)
+}
+
 const pickDateFromPopup = (dateStr: string) => {
   travelDate.value = dateStr
   showCalendarPopup.value = false
@@ -409,16 +436,17 @@ watch(passengerCount, (count) => {
   if (passengers.value.length > count) passengers.value = passengers.value.slice(0, count)
 })
 
-const formError = ref('')
-
 const handleSubmit = () => {
-  formError.value = ''
   if (!conflictCheck.value.valid) {
-    formError.value = conflictCheck.value.reason
+    emit('notify', 'ช่วงเวลาไม่ถูกต้อง', conflictCheck.value.reason, 'error')
+    return
+  }
+  if (!originPlace.value.trim()) {
+    emit('notify', 'ข้อมูลไม่ครบถ้วน', 'กรุณาระบุสถานที่เริ่มต้นการเดินทาง', 'warning')
     return
   }
   if (!destination.value.trim()) {
-    formError.value = 'กรุณาเลือกสถานที่ปลายทางบนแผนที่'
+    emit('notify', 'ข้อมูลไม่ครบถ้วน', 'กรุณาแตะเลือกสถานที่ปลายทางบนแผนที่', 'warning')
     return
   }
   const cleanPassengers = passengers.value.map((p) => p.trim()).filter(Boolean)
@@ -426,6 +454,7 @@ const handleSubmit = () => {
     date: travelDate.value,
     startTime: startTime.value,
     endTime: endTime.value,
+    origin: originPlace.value.trim(),
     destination: destination.value.trim(),
     purpose: purpose.value.trim() || 'ปฏิบัติราชการนอกสถานที่',
     distance: distance.value || '10.0 กม.',
@@ -434,7 +463,7 @@ const handleSubmit = () => {
     requesterDepartment: currentUserDept.value
   })
   if (!res.success) {
-    formError.value = res.message || 'ไม่สามารถส่งคำขอจองได้'
+    emit('notify', 'ไม่สามารถส่งคำขอจองได้', res.message || 'กรุณาตรวจสอบข้อมูลอีกครั้ง', 'error')
     return
   }
   emit('submitted')
@@ -474,7 +503,7 @@ const handleSubmit = () => {
             </label>
             <button
               type="button"
-              class="picker-trigger"
+              class="picker-trigger gov-btn"
               @click.stop="showCalendarPopup = true"
             >
               <span>📅 {{ calendarStore.formatThaiShortDate(travelDate) }}</span>
@@ -485,7 +514,7 @@ const handleSubmit = () => {
             <label class="field-label">เวลาออก</label>
             <button
               type="button"
-              class="picker-trigger between"
+              class="picker-trigger between gov-btn"
               :class="{ 'err-border': !conflictCheck.valid }"
               @click="activeTimeDropdown = activeTimeDropdown === 'start' ? null : 'start'"
             >
@@ -519,7 +548,7 @@ const handleSubmit = () => {
             <label class="field-label">เวลากลับ</label>
             <button
               type="button"
-              class="picker-trigger between"
+              class="picker-trigger between gov-btn"
               :class="{ 'err-border': !conflictCheck.valid }"
               @click="activeTimeDropdown = activeTimeDropdown === 'end' ? null : 'end'"
             >
@@ -550,31 +579,34 @@ const handleSubmit = () => {
           </div>
         </div>
 
-        <div v-if="!conflictCheck.valid" class="alert-strip">
-          ⚠️ {{ conflictCheck.reason }}
-        </div>
-        <div v-else-if="formError" class="alert-strip">
-          ⚠️ {{ formError }}
-        </div>
+        <div class="row-route-3col">
+          <div>
+            <label class="field-label">จุดเริ่มต้น (ต้นทาง)</label>
+            <input
+              v-model="originPlace"
+              type="text"
+              class="text-input"
+              placeholder="ระบุจุดเริ่มต้นการเดินทาง..."
+            />
+          </div>
 
-        <div class="row-2-col">
           <div>
             <label class="field-label">สถานที่ปลายทาง</label>
             <button
               type="button"
-              class="picker-trigger"
+              class="picker-trigger gov-btn"
               @click="openMapPicker"
             >
-              <span :class="{ placeholder: !destination }">
+              <span class="truncate-text" :class="{ placeholder: !destination }">
                 📍 {{ destination || 'แตะเพื่อเลือกบนแผนที่...' }}
               </span>
             </button>
           </div>
 
           <div>
-            <label class="field-label">ระยะทาง (คำนวณจากแผนที่)</label>
+            <label class="field-label">ระยะทาง</label>
             <div class="distance-pill-box">
-              <span>⇄ {{ distance || 'ยังไม่ได้เลือกสถานที่' }}</span>
+              <span>⇄ {{ distance || 'รอเลือกปลายทาง' }}</span>
             </div>
           </div>
         </div>
@@ -599,7 +631,7 @@ const handleSubmit = () => {
         <div class="passenger-row">
           <div>
             <label class="field-label">จำนวนผู้ร่วมเดินทาง</label>
-            <select v-model.number="passengerCount" class="native-select">
+            <select v-model.number="passengerCount" class="native-select gov-btn">
               <option :value="0">0 คน</option>
               <option v-for="n in 10" :key="n" :value="n">{{ n }} คน</option>
             </select>
@@ -625,10 +657,10 @@ const handleSubmit = () => {
       </section>
 
       <div class="bottom-actions">
-        <button type="button" class="btn-cancel" @click="emit('close')">
+        <button type="button" class="btn-cancel gov-btn" @click="emit('close')">
           ยกเลิก
         </button>
-        <button type="submit" class="btn-submit" :disabled="!conflictCheck.valid">
+        <button type="submit" class="btn-submit gov-btn">
           ➤ ส่งคำขอจอง
         </button>
       </div>
@@ -643,29 +675,29 @@ const handleSubmit = () => {
               <span class="heading-icon">📅</span>
               <h3>ปฏิทินการขอใช้รถยนต์</h3>
             </div>
-            <button type="button" class="close-x" @click="showCalendarPopup = false">✕</button>
+            <button type="button" class="close-x gov-btn" @click="showCalendarPopup = false">✕</button>
           </div>
 
           <div class="cal-pop-nav">
             <div class="nav-btns">
               <button
                 type="button"
-                class="sq-btn"
+                class="sq-btn gov-btn"
                 @click="popupMonth === 0 ? ((popupMonth = 11), popupYear--) : popupMonth--"
               >
-                &lt;
+                ‹
               </button>
               <button
                 type="button"
-                class="sq-btn"
+                class="sq-btn gov-btn"
                 @click="popupMonth === 11 ? ((popupMonth = 0), popupYear++) : popupMonth++"
               >
-                &gt;
+                ›
               </button>
               <button
                 type="button"
-                class="sq-btn green-tint"
-                @click="popupYear = 2026; popupMonth = 10"
+                class="sq-btn green-tint gov-btn"
+                @click="jumpPopupToday"
               >
                 วันนี้
               </button>
@@ -676,7 +708,7 @@ const handleSubmit = () => {
             <div class="mode-btns">
               <button
                 type="button"
-                class="m-btn"
+                class="m-btn gov-btn"
                 :class="{ active: popupViewMode === 'month' }"
                 @click="popupViewMode = 'month'"
               >
@@ -684,7 +716,7 @@ const handleSubmit = () => {
               </button>
               <button
                 type="button"
-                class="m-btn"
+                class="m-btn gov-btn"
                 :class="{ active: popupViewMode === 'week' }"
                 @click="popupViewMode = 'week'"
               >
@@ -692,7 +724,7 @@ const handleSubmit = () => {
               </button>
               <button
                 type="button"
-                class="m-btn"
+                class="m-btn gov-btn"
                 :class="{ active: popupViewMode === 'day' }"
                 @click="popupViewMode = 'day'"
               >
@@ -707,7 +739,11 @@ const handleSubmit = () => {
               v-for="(c, i) in popupCells"
               :key="i"
               class="pop-d-cell"
-              :class="{ empty: !c.day, selected: c.dateStr === travelDate }"
+              :class="{
+                empty: !c.day,
+                selected: c.dateStr === travelDate,
+                'is-today': c.dateStr === calendarStore.todayStr
+              }"
               @click="c.day && pickDateFromPopup(c.dateStr)"
             >
               <div v-if="c.day" class="pop-d-num">{{ c.day }}</div>
@@ -724,7 +760,7 @@ const handleSubmit = () => {
       </div>
     </Transition>
 
-    <!-- POPUP 2: แผนที่ Leaflet + คาดเดาคำตอบเฉพาะตอนพิมพ์ -->
+    <!-- POPUP 2: แผนที่ Leaflet -->
     <Transition name="modal-3d">
       <div
         v-if="showMapModal"
@@ -741,7 +777,7 @@ const handleSubmit = () => {
                 <span class="gps-status-sub">🔵 {{ gpsStatusText }}</span>
               </div>
             </div>
-            <button type="button" class="close-x" @click="showMapModal = false">✕</button>
+            <button type="button" class="close-x gov-btn" @click="showMapModal = false">✕</button>
           </div>
 
           <div class="map-search-bar" @click.stop>
@@ -760,14 +796,13 @@ const handleSubmit = () => {
                 <button
                   v-else-if="mapSearchQuery"
                   type="button"
-                  class="clear-search-btn"
+                  class="clear-search-btn gov-btn"
                   @click="clearMapSearch"
                 >
                   ✕
                 </button>
               </div>
 
-              <!-- Dropdown ค่อยขึ้นมาเฉพาะตอนพิมพ์และมีผลลัพธ์ -->
               <Transition name="dropdown-pop">
                 <div
                   v-if="
@@ -802,7 +837,7 @@ const handleSubmit = () => {
 
             <button
               type="button"
-              class="search-place-btn"
+              class="search-place-btn gov-btn"
               :disabled="isSearchingPlace || !mapSearchQuery.trim()"
               @click="fetchPlaceSuggestions(true)"
             >
@@ -811,7 +846,7 @@ const handleSubmit = () => {
 
             <button
               type="button"
-              class="gps-locate-btn"
+              class="gps-locate-btn gov-btn"
               :disabled="isLocatingGps"
               @click="detectCurrentLocation(true)"
             >
@@ -827,21 +862,27 @@ const handleSubmit = () => {
           </div>
 
           <div class="map-modal-footer">
-            <div class="calc-preview">
-              ระยะทางจากตำแหน่งปัจจุบัน:
-              <strong>
-                {{
-                  mapSearchQuery.trim()
-                    ? calcDistanceKm(originCoords.lat, originCoords.lng, selectedLat, selectedLng)
-                    : '-'
-                }}
-              </strong>
+            <div
+              class="calc-preview"
+              :title="`${originPlace} ➔ ${mapSearchQuery.trim() || 'ยังไม่ได้เลือกปลายทาง'}`"
+            >
+              <span class="route-prefix">เส้นทาง:</span>
+              <span class="route-text-ellipsis">
+                <strong>{{ originPlace }}</strong> ➔
+                <strong>{{ mapSearchQuery.trim() || '...' }}</strong>
+              </span>
+              <span v-if="mapSearchQuery.trim()" class="route-km-chip">
+                {{ calcDistanceKm(originCoords.lat, originCoords.lng, selectedLat, selectedLng) }}
+              </span>
             </div>
+
             <div class="map-btns">
-              <button type="button" class="btn-cancel" @click="showMapModal = false">ยกเลิก</button>
+              <button type="button" class="btn-cancel gov-btn" @click="showMapModal = false">
+                ยกเลิก
+              </button>
               <button
                 type="button"
-                class="btn-submit"
+                class="btn-submit gov-btn"
                 :disabled="!mapSearchQuery.trim()"
                 @click="confirmMapLocation"
               >
@@ -856,6 +897,26 @@ const handleSubmit = () => {
 </template>
 
 <style scoped>
+.gov-btn {
+  position: relative;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease;
+  will-change: transform;
+}
+
+.gov-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.gov-btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.975);
+  transition-duration: 0.1s;
+}
+
 .booking-screen {
   height: calc(100vh - 44px);
   overflow: hidden;
@@ -973,9 +1034,9 @@ const handleSubmit = () => {
   margin-bottom: 0.7rem;
 }
 
-.row-2-col {
+.row-route-3col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.15fr 1.15fr 0.7fr;
   gap: 0.85rem;
   margin-bottom: 0.7rem;
 }
@@ -1017,13 +1078,12 @@ const handleSubmit = () => {
   align-items: center;
   cursor: pointer;
   text-align: left;
-  transition: all 0.18s ease;
 }
 
-.native-select:focus {
-  outline: none;
-  border-color: #147a55;
-  box-shadow: 0 0 0 3px rgba(20, 122, 85, 0.12);
+.truncate-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .picker-trigger.between {
@@ -1034,6 +1094,7 @@ const handleSubmit = () => {
 .native-select:hover {
   border-color: #147a55;
   background-color: #fafdfc;
+  box-shadow: 0 4px 12px rgba(20, 122, 85, 0.08);
 }
 
 .err-border {
@@ -1048,7 +1109,7 @@ const handleSubmit = () => {
 .chevron {
   color: #6b7280;
   font-size: 0.9rem;
-  transition: transform 0.22s ease;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chevron.rotated {
@@ -1060,12 +1121,13 @@ const handleSubmit = () => {
   height: 39px;
   background-color: #e6f4ee;
   border-radius: 10px;
-  padding: 0 0.95rem;
+  padding: 0 0.85rem;
   display: flex;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: #147a55;
+  white-space: nowrap;
 }
 
 .text-input {
@@ -1077,7 +1139,7 @@ const handleSubmit = () => {
   font-size: 0.8rem;
   font-family: inherit;
   box-sizing: border-box;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .text-input:focus {
@@ -1089,17 +1151,6 @@ const handleSubmit = () => {
 .text-input.small-h {
   height: 36px;
   font-size: 0.78rem;
-}
-
-.alert-strip {
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
-  border-radius: 8px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.74rem;
-  font-weight: 600;
-  margin-bottom: 0.6rem;
 }
 
 .passenger-row {
@@ -1140,15 +1191,17 @@ const handleSubmit = () => {
   color: #374151;
   border: 1px solid #d1d5db;
   border-radius: 10px;
-  padding: 0.6rem 1.55rem;
-  font-size: 0.82rem;
+  padding: 0.56rem 1.35rem;
+  font-size: 0.8rem;
   font-weight: 600;
   font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .btn-cancel:hover {
   background-color: #f3f4f6;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
 }
 
 .btn-submit {
@@ -1156,18 +1209,17 @@ const handleSubmit = () => {
   color: #ffffff;
   border: none;
   border-radius: 10px;
-  padding: 0.6rem 1.65rem;
-  font-size: 0.82rem;
+  padding: 0.56rem 1.35rem;
+  font-size: 0.8rem;
   font-weight: 600;
   font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(14, 111, 80, 0.25);
-  transition: all 0.18s ease;
 }
 
 .btn-submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(14, 111, 80, 0.34);
+  box-shadow: 0 8px 18px rgba(14, 111, 80, 0.34);
 }
 
 .btn-submit:disabled {
@@ -1212,6 +1264,7 @@ const handleSubmit = () => {
   color: #374151;
   border-radius: 7px;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .time-option-btn:hover,
@@ -1279,7 +1332,7 @@ const handleSubmit = () => {
 }
 
 .modal-3d-enter-active .popup-elevated {
-  animation: modal-spring-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: modal-spring-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .modal-3d-leave-active .popup-elevated {
   animation: modal-spring-out 0.18s ease forwards;
@@ -1288,11 +1341,11 @@ const handleSubmit = () => {
 @keyframes modal-spring-in {
   0% {
     opacity: 0;
-    transform: perspective(900px) translateY(18px) scale(0.93) rotateX(4deg);
+    transform: translateY(14px) scale(0.95);
   }
   100% {
     opacity: 1;
-    transform: perspective(900px) translateY(0) scale(1) rotateX(0deg);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -1303,15 +1356,15 @@ const handleSubmit = () => {
   }
   100% {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(8px) scale(0.97);
   }
 }
 
 .dropdown-pop-enter-active {
-  transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dropdown-pop-leave-active {
-  transition: all 0.12s ease;
+  transition: all 0.14s ease;
 }
 .dropdown-pop-enter-from,
 .dropdown-pop-leave-to {
@@ -1349,13 +1402,11 @@ const handleSubmit = () => {
   border-radius: 9px;
   cursor: pointer;
   font-weight: 700;
-  transition: all 0.16s ease;
 }
 
 .close-x:hover {
   background-color: #147a55;
   color: #ffffff;
-  transform: rotate(90deg);
 }
 
 .cal-pop-nav {
@@ -1376,7 +1427,7 @@ const handleSubmit = () => {
   border: 1px solid #e5e7eb;
   border-radius: 7px;
   padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-family: inherit;
   cursor: pointer;
 }
@@ -1411,7 +1462,7 @@ const handleSubmit = () => {
 
 .pop-cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   border-top: 1px solid #e5e7eb;
   border-left: 1px solid #e5e7eb;
   border-radius: 10px;
@@ -1435,6 +1486,7 @@ const handleSubmit = () => {
   border-right: 1px solid #e5e7eb;
   border-bottom: 1px solid #e5e7eb;
   cursor: pointer;
+  transition: background-color 0.16s ease;
 }
 
 .pop-d-cell:hover:not(.empty) {
@@ -1444,6 +1496,12 @@ const handleSubmit = () => {
 .pop-d-cell.selected {
   background-color: #dcf2e8;
   box-shadow: inset 0 0 0 2px #147a55;
+}
+
+.pop-d-cell.is-today .pop-d-num {
+  color: #0e6f50;
+  font-weight: 800;
+  text-decoration: underline;
 }
 
 .pop-d-num {
@@ -1465,7 +1523,7 @@ const handleSubmit = () => {
 .map-modal-card {
   background-color: #ffffff;
   width: 100%;
-  max-width: 720px;
+  max-width: 750px;
   border-radius: 18px;
   padding: 1.2rem 1.4rem;
 }
@@ -1518,11 +1576,6 @@ const handleSubmit = () => {
   border-radius: 50%;
   font-size: 0.72rem;
   cursor: pointer;
-}
-
-.clear-search-btn:hover {
-  background: #e5e7eb;
-  color: #111827;
 }
 
 .search-spinner {
@@ -1622,15 +1675,6 @@ const handleSubmit = () => {
   cursor: pointer;
 }
 
-.search-place-btn:hover:not(:disabled) {
-  background-color: #0b573e;
-}
-
-.search-place-btn:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-}
-
 .gps-locate-btn {
   background-color: #eff6ff;
   color: #1d4ed8;
@@ -1642,10 +1686,6 @@ const handleSubmit = () => {
   font-family: inherit;
   white-space: nowrap;
   cursor: pointer;
-}
-
-.gps-locate-btn:hover:not(:disabled) {
-  background-color: #dbeafe;
 }
 
 .map-frame-wrap {
@@ -1681,21 +1721,60 @@ const handleSubmit = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
+  flex-wrap: nowrap;
+  gap: 1rem;
 }
 
 .calc-preview {
-  font-size: 0.82rem;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
   color: #374151;
 }
 
-.calc-preview strong {
+.route-prefix {
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
+.route-text-ellipsis {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-text-ellipsis strong {
   color: #147a55;
+}
+
+.route-km-chip {
+  flex-shrink: 0;
+  background-color: #e6f4ee;
+  color: #147a55;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
 }
 
 .map-btns {
   display: flex;
+  align-items: center;
+  flex-shrink: 0;
   gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .map-modal-footer {
+    flex-wrap: wrap;
+  }
+  .map-btns {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>
