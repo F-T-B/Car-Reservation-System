@@ -55,7 +55,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       distance: '6.4 กม.',
       passengers: ['นางสาววิภาวี รักดี', 'นายเอกชัย ใจซื่อ'],
       requesterName: 'สมชาย ใจดี',
-      requesterDepartment: 'กองบริหารการคลัง',
+      requesterDepartment: 'คนทั่วไป (ผู้ขอจองเช่ารถ)',
       status: 'อนุมัติแล้ว',
       submittedAt: 'วันนี้ 08.15 น.',
       carPlate: 'กข 4512 ชลบุรี',
@@ -76,7 +76,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         'นางสาวกัญญาณัฐ น้อยเจริญ'
       ],
       requesterName: 'สมชาย ใจดี',
-      requesterDepartment: 'กองบริหารการคลัง',
+      requesterDepartment: 'คนทั่วไป (ผู้ขอจองเช่ารถ)',
       status: 'รออนุมัติ',
       submittedAt: 'วันนี้ 10.24 น.'
     },
@@ -91,7 +91,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       distance: '42.5 กม.',
       passengers: ['นายกิตติพงศ์ วงศ์ใหญ่', 'นางสาวอรทัย ใจดี'],
       requesterName: 'สมชาย ใจดี',
-      requesterDepartment: 'กองบริหารการคลัง',
+      requesterDepartment: 'คนทั่วไป (ผู้ขอจองเช่ารถ)',
       status: 'อนุมัติแล้ว',
       submittedAt: 'เมื่อวาน 14.10 น.',
       carPlate: 'นข 8891 ชลบุรี',

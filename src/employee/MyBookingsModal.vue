@@ -11,7 +11,7 @@ const authStore = useAuthStore()
 const calendarStore = useCalendarStore()
 
 const currentUserName = computed(() => authStore.user?.fullName || 'สมชาย ใจดี')
-const currentUserDept = computed(() => authStore.user?.department || 'กองบริหารการคลัง')
+const currentUserDept = computed(() => authStore.user?.department || 'คนทั่วไป (ผู้ขอจองเช่ารถ)')
 
 const myBookings = computed(() => calendarStore.getMyBookings(currentUserName.value))
 

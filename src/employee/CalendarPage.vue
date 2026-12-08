@@ -10,7 +10,7 @@ const authStore = useAuthStore()
 const calendarStore = useCalendarStore()
 
 const currentUserName = computed(() => authStore.user?.fullName || 'สมชาย ใจดี')
-const currentUserDept = computed(() => authStore.user?.department || 'กองบริหารการคลัง')
+const currentUserDept = computed(() => authStore.user?.department || 'คนทั่วไป')
 
 const activeTab = ref<'calendar' | 'history' | 'manual'>('calendar')
 const viewMode = ref<'month' | 'week' | 'day'>('month')
@@ -158,7 +158,7 @@ const saveProfileSettings = () => {
 
   if (authStore.user) {
     authStore.user.fullName = newName
-    authStore.user.department = newDept || 'กองบริหารการคลัง'
+    authStore.user.department = newDept || 'คนทั่วไป (ผู้ขอจองเช่ารถ)'
   }
   showProfileSettingsModal.value = false
   pushNotification('บันทึกข้อมูลสำเร็จ', 'อัปเดตการตั้งค่าบัญชีผู้ใช้งานเรียบร้อยแล้ว', 'success')

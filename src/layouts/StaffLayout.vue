@@ -12,8 +12,40 @@ const calendarStore = useCalendarStore()
 const staffStore = useStaffFleetStore()
 
 const showProfileMenu = ref(false)
+const showAccountModal = ref(false)
+
 const staffName = computed(() => authStore.user?.fullName || 'วิภาดา รักงาน')
-const staffDept = computed(() => authStore.user?.department || 'งานบริหารทั่วไป (เจ้าหน้าที่)')
+const staffDept = computed(() => authStore.user?.department || 'งานบริหารทั่วไป (เจ้าหน้าที่จัดรถ)')
+
+const accountForm = ref({
+  fullName: '',
+  department: '',
+  phone: '081-234-5678'
+})
+
+const openAccountSettings = () => {
+  showProfileMenu.value = false
+  accountForm.value = {
+    fullName: staffName.value,
+    department: staffDept.value,
+    phone: '081-234-5678'
+  }
+  showAccountModal.value = true
+}
+
+const saveAccountSettings = () => {
+  if (!accountForm.value.fullName.trim()) {
+    staffStore.pushNotification('ข้อมูลไม่ครบถ้วน', 'กรุณาระบุชื่อ-นามสกุลผู้ใช้งาน', 'warning')
+    return
+  }
+  if (authStore.user) {
+    authStore.user.fullName = accountForm.value.fullName.trim()
+    authStore.user.department = accountForm.value.department.trim()
+  }
+  showAccountModal.value = false
+  staffStore.pushNotification('บันทึกข้อมูลสำเร็จ', 'อัปเดตข้อมูลบัญชีผู้ใช้เรียบร้อยแล้ว', 'success')
+}
+
 const pendingBookingsCount = computed(
   () => calendarStore.bookings.filter((b) => b.status === 'รออนุมัติ').length
 )
@@ -72,7 +104,7 @@ const handleLogout = () => {
           แดชบอร์ด
         </RouterLink>
         <RouterLink to="/staff/requests" class="nav-item gov-nav-btn" active-class="active">
-          คำขอใช้รถ
+          รายการคำขออนุมัติ
           <span v-if="pendingBookingsCount > 0" class="nav-count-badge">
             {{ pendingBookingsCount }}
           </span>
@@ -102,7 +134,7 @@ const handleLogout = () => {
       </nav>
     </header>
 
-    <!-- Mint Hero Banner + RouterView สำหรับแสดงแต่ละ Page -->
+    <!-- Mint Hero Banner + RouterView -->
     <section class="mint-hero-area">
       <div class="hero-inner">
         <div class="hero-top-row">
@@ -130,6 +162,10 @@ const handleLogout = () => {
                   </div>
                 </div>
                 <div class="pd-line"></div>
+                <button type="button" class="pd-item gov-btn" @click="openAccountSettings">
+                  <span>⚙️</span>
+                  <span>ตั้งค่าบัญชีผู้ใช้</span>
+                </button>
                 <button type="button" class="pd-logout gov-btn" @click="handleLogout">
                   <span>🚪</span>
                   <span>ออกจากระบบ</span>
@@ -139,15 +175,46 @@ const handleLogout = () => {
           </div>
         </div>
 
-        <!-- เนื้อหาของแต่ละ Page จะถูกโหลดมาแสดงตรงนี้ -->
         <RouterView />
       </div>
     </section>
+
+    <!-- Modal ตั้งค่าบัญชีผู้ใช้ -->
+    <div v-if="showAccountModal" class="modal-overlay" @click.self="showAccountModal = false">
+      <div class="inspect-modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="modal-code">ข้อมูลผู้ใช้งานระบบ (เจ้าหน้าที่)</span>
+            <h3>ตั้งค่าบัญชีผู้ใช้</h3>
+          </div>
+          <button type="button" class="btn-close-x gov-btn" @click="showAccountModal = false">✕</button>
+        </div>
+
+        <div class="modal-body-info">
+          <div class="form-row">
+            <label>ชื่อ - นามสกุล</label>
+            <input v-model="accountForm.fullName" type="text" class="gov-input-box" />
+          </div>
+          <div class="form-row">
+            <label>หน่วยงาน / ตำแหน่ง</label>
+            <input v-model="accountForm.department" type="text" class="gov-input-box" />
+          </div>
+          <div class="form-row">
+            <label>เบอร์โทรศัพท์ติดต่อ</label>
+            <input v-model="accountForm.phone" type="text" class="gov-input-box" />
+          </div>
+        </div>
+
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-outline-green gov-btn" @click="showAccountModal = false">ยกเลิก</button>
+          <button type="button" class="btn-solid-green gov-btn" @click="saveAccountSettings">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <style>
-/* Global Styles สำหรับทุก Page ของเจ้าหน้าที่ */
 .gov-btn {
   position: relative;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
@@ -244,8 +311,15 @@ const handleLogout = () => {
 .pd-name { font-size: 0.84rem; font-weight: 700; color: #111827; }
 .pd-role { font-size: 0.72rem; color: #6b7280; }
 .pd-line { height: 1px; background-color: #eef2f0; margin: 0.4rem 0; }
+.pd-item { width: 100%; background: transparent; border: none; border-radius: 9px; padding: 0.52rem 0.65rem; display: flex; align-items: center; gap: 0.55rem; color: #1f2937; font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; margin-bottom: 0.2rem; }
+.pd-item:hover { background-color: #f0faf6; color: #0e6f50; }
 .pd-logout { width: 100%; background: transparent; border: none; border-radius: 9px; padding: 0.52rem 0.65rem; display: flex; align-items: center; gap: 0.55rem; color: #dc2626; font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; }
 .pd-logout:hover { background-color: #fef2f2; }
+
+.profile-smooth-enter-active { transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.profile-smooth-leave-active { transition: all 0.16s ease; }
+.profile-smooth-enter-from,
+.profile-smooth-leave-to { opacity: 0; transform: translateY(-6px) scale(0.97); }
 
 /* Shared Card, Table & Form Components */
 .white-sheet-card { background-color: #ffffff; border-radius: 16px; padding: 1.45rem 1.85rem; box-shadow: 0 6px 24px rgba(15, 61, 46, 0.05); border: 1px solid #e6efec; }

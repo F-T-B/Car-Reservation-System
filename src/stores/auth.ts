@@ -19,7 +19,7 @@ export const MOCK_ACCOUNTS: UserAccount[] = [
     username: '67160068',
     password: 'deadtrigger01',
     fullName: 'สมชาย ใจดี',
-    department: 'กองบริหารการคลัง',
+    department: 'คนทั่วไป (ผู้ขอจองเช่ารถ)',
     role: 'requester',
     roleLabel: 'ผู้ขอจองเช่ารถ'
   },

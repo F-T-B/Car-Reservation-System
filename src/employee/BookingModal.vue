@@ -19,7 +19,7 @@ const authStore = useAuthStore()
 const calendarStore = useCalendarStore()
 
 const currentUserName = computed(() => authStore.user?.fullName || 'สมชาย ใจดี')
-const currentUserDept = computed(() => authStore.user?.department || 'กองบริหารการคลัง')
+const currentUserDept = computed(() => authStore.user?.department || 'คนทั่วไป (ผู้ขอจองเช่ารถ)')
 
 const travelDate = ref(props.initialDate || calendarStore.selectedDate || getLocalIsoDate(0))
 const startTime = ref('08:00')
