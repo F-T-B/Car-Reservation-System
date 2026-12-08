@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from './stores/auth'
-import { useCalendarStore, getLocalIsoDate, type BookingItem } from './stores/calendar'
+import { useAuthStore } from '../stores/auth.ts'
+import { useCalendarStore, getLocalIsoDate, type BookingItem } from '../stores/calendar.ts'
 import BookingModal from './BookingModal.vue'
 
 const router = useRouter()

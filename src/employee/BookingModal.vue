@@ -2,8 +2,8 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useAuthStore } from './stores/auth'
-import { useCalendarStore, getLocalIsoDate } from './stores/calendar'
+import { useAuthStore } from '../stores/auth'
+import { useCalendarStore, getLocalIsoDate } from '../stores/calendar'
 
 const props = defineProps<{
   initialDate?: string

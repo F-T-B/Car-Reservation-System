@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useAuthStore } from './stores/auth'
-import { useCalendarStore, type CarBooking } from './stores/calendar'
+import { useAuthStore } from '../stores/auth'
+import { useCalendarStore, type CarBooking } from '../stores/calendar'
 
 const emit = defineEmits<{
   (e: 'close'): void
