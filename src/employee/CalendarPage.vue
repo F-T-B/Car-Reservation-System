@@ -1055,7 +1055,7 @@ const getStatusBadgeClass = (status: string) => {
       </div>
     </Transition>
 
-    <!-- DRAWER: Frame รายละเอียดคำขอ & Frame แก้ไขคำขอ (ปรับสัดส่วนตรงตามรูปที่ 3) -->
+    <!-- DRAWER: Frame รายละเอียดคำขอ & Frame แก้ไขคำขอ -->
     <Transition name="drawer-fade">
       <div
         v-if="activeDetailBooking"
@@ -1068,7 +1068,7 @@ const getStatusBadgeClass = (status: string) => {
               <div class="drawer-header-left">
                 <div class="drawer-bk-id">{{ activeDetailBooking.id }}</div>
                 <h2 class="drawer-title">
-                  {{ activeDetailBooking.origin }} → {{ activeDetailBooking.destination }}
+                  {{ activeDetailBooking.destination }}
                 </h2>
                 <div class="drawer-status-row">
                   <span
@@ -1103,18 +1103,8 @@ const getStatusBadgeClass = (status: string) => {
                 </div>
 
                 <div class="spec-row">
-                  <span class="spec-label">จุดเริ่มต้น</span>
-                  <span class="spec-val">{{ activeDetailBooking.origin || '-' }}</span>
-                </div>
-
-                <div class="spec-row">
                   <span class="spec-label">สถานที่</span>
                   <span class="spec-val">{{ activeDetailBooking.destination }}</span>
-                </div>
-
-                <div class="spec-row">
-                  <span class="spec-label">ระยะทาง</span>
-                  <span class="spec-val">{{ activeDetailBooking.distance || '-' }}</span>
                 </div>
 
                 <div class="spec-row">
@@ -1155,26 +1145,20 @@ const getStatusBadgeClass = (status: string) => {
                     </div>
                   </div>
 
-                  <div class="timeline-item">
+                  <div
+                    v-if="
+                      activeDetailBooking.status === 'อนุมัติแล้ว' ||
+                      activeDetailBooking.status === 'ไม่อนุมัติ'
+                    "
+                    class="timeline-item"
+                  >
                     <div
                       class="tl-dot"
-                      :class="
-                        activeDetailBooking.status === 'อนุมัติแล้ว'
-                          ? 'green'
-                          : activeDetailBooking.status === 'ไม่อนุมัติ'
-                            ? 'red'
-                            : 'gray'
-                      "
+                      :class="activeDetailBooking.status === 'อนุมัติแล้ว' ? 'green' : 'red'"
                     ></div>
                     <div class="tl-content">
                       <div class="tl-step-name">ผู้อนุมัติ</div>
-                      <div class="tl-step-sub">
-                        {{
-                          activeDetailBooking.status === 'รออนุมัติ'
-                            ? 'รอดำเนินการ'
-                            : activeDetailBooking.status
-                        }}
-                      </div>
+                      <div class="tl-step-sub">{{ activeDetailBooking.status }}</div>
                     </div>
                   </div>
                 </div>
@@ -1199,9 +1183,19 @@ const getStatusBadgeClass = (status: string) => {
               </button>
             </div>
             <div v-else class="drawer-footer-note">
-              <div class="footer-note-main">สถานะรายการ: {{ activeDetailBooking.status }}</div>
+              <div class="footer-note-main">
+                {{
+                  activeDetailBooking.status === 'ยกเลิก'
+                    ? 'เหตุผล: เปลี่ยนแผนการเดินทาง'
+                    : `สถานะรายการ: ${activeDetailBooking.status}`
+                }}
+              </div>
               <div class="footer-note-sub">
-                ยื่นคำขอเมื่อ {{ activeDetailBooking.submittedAt }}
+                {{
+                  activeDetailBooking.status === 'ยกเลิก'
+                    ? `ยกเลิกเมื่อ ${activeDetailBooking.submittedAt}`
+                    : `ยื่นคำขอเมื่อ ${activeDetailBooking.submittedAt}`
+                }}
               </div>
             </div>
           </template>
@@ -1212,7 +1206,7 @@ const getStatusBadgeClass = (status: string) => {
                 <div class="drawer-bk-id">{{ activeDetailBooking.id }}</div>
                 <h2 class="drawer-title">แก้ไขคำขอ</h2>
                 <div class="drawer-sub-place">
-                  {{ activeDetailBooking.origin }} → {{ activeDetailBooking.destination }}
+                  {{ activeDetailBooking.destination }}
                 </div>
               </div>
               <button
@@ -2145,8 +2139,8 @@ const getStatusBadgeClass = (status: string) => {
 .st-approved .dot { background-color: #10b981; }
 .st-rejected { background-color: #f3f4f6; color: #4b5563; }
 .st-rejected .dot { background-color: #6b7280; }
-.st-cancelled { background-color: #fee2e2; color: #b91c1c; }
-.st-cancelled .dot { background-color: #ef4444; }
+.st-cancelled { background-color: #f3f4f6; color: #4b5563; }
+.st-cancelled .dot { background-color: #9ca3af; }
 
 .btn-view-detail {
   background-color: #ffffff;
@@ -2164,49 +2158,51 @@ const getStatusBadgeClass = (status: string) => {
 .btn-view-detail:hover { background-color: #0e6f50; color: #ffffff; }
 
 /* ==================================================== */
-/* DRAWER รายละเอียดคำขอ (ปรับสัดส่วนตามรูปที่ 3)         */
+/* DRAWER รายละเอียดคำขอ (เต็มสูง 100vh + 50% กว้าง)       */
 /* ==================================================== */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(3px);
-  z-index: 120;
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 200;
   display: flex;
   justify-content: flex-end;
 }
 
 .drawer-panel {
-  width: 100%;
-  max-width: 520px;
-  height: 100%;
+  width: 50%;
+  min-width: 480px;
+  max-width: 680px;
+  height: 100vh;
   background-color: #ffffff;
-  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .drawer-header {
-  padding: 1.6rem 1.85rem 1.25rem;
-  border-bottom: 1px solid #eef2f6;
+  padding: 1.5rem 1.85rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
+  flex-shrink: 0;
 }
 
 .drawer-header-left { flex: 1; min-width: 0; }
-.drawer-bk-id { font-size: 0.85rem; font-weight: 600; color: #6b7280; }
-.drawer-title { margin: 0.25rem 0 0.65rem; font-size: 1.32rem; font-weight: 700; color: #111827; line-height: 1.35; }
-.drawer-sub-place { font-size: 0.84rem; color: #6b7280; }
+.drawer-bk-id { font-size: 0.9rem; font-weight: 500; color: #6b7280; }
+.drawer-title { margin: 0.25rem 0 0.7rem; font-size: 1.35rem; font-weight: 700; color: #111827; line-height: 1.3; }
+.drawer-sub-place { font-size: 0.85rem; color: #6b7280; }
 
 .drawer-close-square {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   color: #4b5563;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   cursor: pointer;
   flex-shrink: 0;
@@ -2236,12 +2232,27 @@ const getStatusBadgeClass = (status: string) => {
 }
 
 .drawer-body {
-  padding: 1.45rem 1.85rem;
   flex: 1;
+  min-height: 0;
+  padding: 1.4rem 1.85rem 1.2rem;
+  overflow-y: auto;
+}
+
+.drawer-body::-webkit-scrollbar {
+  width: 7px;
+}
+
+.drawer-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.drawer-body::-webkit-scrollbar-thumb {
+  background-color: #9ca3af;
+  border-radius: 999px;
 }
 
 .drawer-date-heading {
-  font-size: 1.12rem;
+  font-size: 1.18rem;
   font-weight: 700;
   color: #111827;
   margin-bottom: 1.15rem;
@@ -2255,8 +2266,8 @@ const getStatusBadgeClass = (status: string) => {
 
 .spec-row {
   display: grid;
-  grid-template-columns: 145px 1fr;
-  font-size: 0.92rem;
+  grid-template-columns: 165px 1fr;
+  font-size: 0.95rem;
   align-items: start;
 }
 
@@ -2268,28 +2279,28 @@ const getStatusBadgeClass = (status: string) => {
   padding-left: 1.15rem;
   color: #6b7280;
   font-weight: 400;
-  font-size: 0.88rem;
-  line-height: 1.65;
+  font-size: 0.9rem;
+  line-height: 1.7;
 }
 
 .progress-section {
-  margin-top: 1.5rem;
-  padding-top: 1.1rem;
+  margin-top: 1.35rem;
+  padding-top: 0.4rem;
 }
 
 .progress-title {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #6b7280;
-  margin-bottom: 1rem;
+  margin-bottom: 0.9rem;
 }
 
 .timeline-list {
   position: relative;
-  padding-left: 1.65rem;
+  padding-left: 1.75rem;
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.15rem;
 }
 
 .timeline-list::before {
@@ -2297,7 +2308,7 @@ const getStatusBadgeClass = (status: string) => {
   position: absolute;
   left: 6px;
   top: 8px;
-  bottom: 14px;
+  bottom: -8px;
   width: 2px;
   background-color: #e2e8f0;
 }
@@ -2306,10 +2317,10 @@ const getStatusBadgeClass = (status: string) => {
 
 .tl-dot {
   position: absolute;
-  left: -1.65rem;
+  left: -1.75rem;
   top: 3px;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background-color: #ffffff;
   border: 3.5px solid #cbd5e1;
@@ -2320,8 +2331,8 @@ const getStatusBadgeClass = (status: string) => {
 .tl-dot.red { border-color: #ef4444; }
 .tl-dot.gray { border-color: #cbd5e1; }
 
-.tl-step-name { font-size: 0.9rem; font-weight: 700; color: #111827; }
-.tl-step-sub { font-size: 0.82rem; color: #6b7280; margin-top: 0.15rem; }
+.tl-step-name { font-size: 0.95rem; font-weight: 700; color: #111827; }
+.tl-step-sub { font-size: 0.86rem; color: #6b7280; margin-top: 0.15rem; }
 
 .edit-field-group { margin-bottom: 0.85rem; }
 .edit-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
@@ -2331,22 +2342,24 @@ const getStatusBadgeClass = (status: string) => {
 .edit-textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 9px; padding: 0.55rem 0.75rem; font-size: 0.8rem; font-family: inherit; line-height: 1.5; box-sizing: border-box; resize: vertical; }
 
 .drawer-footer-actions {
-  padding: 1.15rem 1.85rem;
-  border-top: 1px solid #eef2f6;
+  padding: 1.1rem 1.85rem;
+  border-top: 1px solid #e5e7eb;
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   background-color: #ffffff;
+  flex-shrink: 0;
 }
 
 .drawer-footer-note {
-  padding: 1.15rem 1.85rem;
-  border-top: 1px solid #eef2f6;
+  padding: 1.1rem 1.85rem;
+  border-top: 1px solid #e5e7eb;
   background-color: #ffffff;
+  flex-shrink: 0;
 }
 
-.footer-note-main { font-size: 0.9rem; font-weight: 600; color: #1f2937; }
-.footer-note-sub { font-size: 0.8rem; color: #6b7280; margin-top: 0.18rem; }
+.footer-note-main { font-size: 0.95rem; font-weight: 600; color: #1f2937; }
+.footer-note-sub { font-size: 0.82rem; color: #6b7280; margin-top: 0.18rem; }
 
 .btn-cancel-req {
   background-color: #ffffff;
@@ -2426,5 +2439,13 @@ const getStatusBadgeClass = (status: string) => {
   .calendar-content-grid,
   .filter-inputs-grid,
   .manual-grid-2col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .drawer-panel {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 </style>
