@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useCalendarStore } from '../stores/calendar'
-import { useStaffFleetStore, type ExpenseRow } from '../stores/staffFleet'
+import { FileText, X, Check } from 'lucide-vue-next'
+import { useStaffFleetStore } from '../stores/staffFleet'
+import type { ExpenseRow } from '../stores/staffFleet'
 
 const staffStore = useStaffFleetStore()
 const selectedReceiptExpense = ref<ExpenseRow | null>(null)
@@ -48,7 +49,8 @@ const updateExpenseStatus = (newStatus: 'ปกติ' | 'ผิดปกติ'
               <td>{{ exp.fuelCost.toLocaleString() }}</td>
               <td>
                 <button v-if="exp.receiptStatus === 'แนบแล้ว'" type="button" class="btn-receipt-link gov-btn" @click="openReceiptModal(exp)">
-                  📄 ดูใบเสร็จ
+                  <FileText :size="14" :stroke-width="2" />
+                  <span>ดูใบเสร็จ</span>
                 </button>
                 <span v-else style="color:#9ca3af;font-size:0.8rem">ยังไม่แนบ</span>
               </td>
@@ -70,7 +72,9 @@ const updateExpenseStatus = (newStatus: 'ปกติ' | 'ผิดปกติ'
             <span class="modal-code">หลักฐานใบเสร็จค่าน้ำมัน • {{ selectedReceiptExpense.receiptNo }}</span>
             <h3>รายละเอียดใบเสร็จ ({{ selectedReceiptExpense.plate }})</h3>
           </div>
-          <button type="button" class="btn-close-x gov-btn" @click="selectedReceiptExpense = null">✕</button>
+          <button type="button" class="btn-close-x gov-btn" @click="selectedReceiptExpense = null">
+            <X :size="16" :stroke-width="2.2" />
+          </button>
         </div>
 
         <div v-if="selectedReceiptExpense.receiptImageUrl" style="margin-bottom:0.8rem;text-align:center">
@@ -92,8 +96,14 @@ const updateExpenseStatus = (newStatus: 'ปกติ' | 'ผิดปกติ'
         </div>
 
         <div class="modal-footer-btns">
-          <button type="button" class="btn-reject gov-btn" @click="updateExpenseStatus('ผิดปกติ')">✕ แจ้งยอดผิดปกติ</button>
-          <button type="button" class="btn-approve gov-btn" @click="updateExpenseStatus('ปกติ')">✓ ยืนยันใบเสร็จถูกต้อง</button>
+          <button type="button" class="btn-reject gov-btn" @click="updateExpenseStatus('ผิดปกติ')">
+            <X :size="15" :stroke-width="2.2" />
+            <span>แจ้งยอดผิดปกติ</span>
+          </button>
+          <button type="button" class="btn-approve gov-btn" @click="updateExpenseStatus('ปกติ')">
+            <Check :size="15" :stroke-width="2.2" />
+            <span>ยืนยันใบเสร็จถูกต้อง</span>
+          </button>
         </div>
       </div>
     </div>
@@ -101,7 +111,7 @@ const updateExpenseStatus = (newStatus: 'ปกติ' | 'ผิดปกติ'
 </template>
 
 <style scoped>
-.btn-receipt-link { background-color: #f0faf6; color: #0e6f50; border: 1px solid #b7dfd1; border-radius: 7px; padding: 0.28rem 0.72rem; font-size: 0.76rem; font-weight: 600; font-family: inherit; cursor: pointer; }
+.btn-receipt-link { background-color: #f0faf6; color: #0e6f50; border: 1px solid #b7dfd1; border-radius: 7px; padding: 0.28rem 0.72rem; font-size: 0.76rem; font-weight: 600; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; }
 .btn-receipt-link:hover { background-color: #0e6f50; color: #ffffff; }
 .receipt-slip-preview { background-color: #f8faf9; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.82rem; }
 </style>

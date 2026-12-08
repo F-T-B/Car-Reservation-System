@@ -1,6 +1,28 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import {
+  Check,
+  AlertCircle,
+  X,
+  User,
+  ChevronDown,
+  Settings,
+  LogOut,
+  Plus,
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Clock,
+  MapPin,
+  ArrowRight,
+  Landmark,
+  Pencil,
+  AlertTriangle
+} from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth.ts'
 import { useCalendarStore, getLocalIsoDate, type BookingItem } from '../stores/calendar.ts'
 import BookingModal from './BookingModal.vue'
@@ -45,7 +67,6 @@ const removeNotification = (id: number) => {
   notifications.value = notifications.value.filter((n) => n.id !== id)
 }
 
-// ควบคุม "การแสดงผล (จำกัดรายการต่อช่อง)" และ "ขยายเต็มจอ"
 const maxEventsPerCell = ref(3)
 const showLimitDropdown = ref(false)
 const isCalendarExpanded = ref(false)
@@ -100,15 +121,6 @@ const currentDriverSummary = computed(() => {
     }
   )
 })
-
-const shiftDriverDate = (days: number) => {
-  const parts = driverStatusDate.value.split('-').map(Number)
-  const dt = new Date(parts[0], parts[1] - 1, parts[2] + days)
-  const y = dt.getFullYear()
-  const m = String(dt.getMonth() + 1).padStart(2, '0')
-  const d = String(dt.getDate()).padStart(2, '0')
-  driverStatusDate.value = `${y}-${m}-${d}`
-}
 
 const formatShortDayMonth = (dateStr: string) => {
   const shortMonths = [
@@ -359,25 +371,21 @@ const saveEditedBooking = () => {
     return
   }
 
-  // ปิดทั้งโหมดแก้ไขและหน้าต่าง Drawer ด้านข้างทันที
   isEditingBooking.value = false
   activeDetailBooking.value = null
 
   pushNotification('บันทึกการแก้ไขสำเร็จ', `อัปเดตรายละเอียดคำขอ ${targetId} เรียบร้อยแล้ว`, 'success')
 }
 
-// เปิดกล่องยืนยันก่อนยกเลิก
 const requestCancelBooking = (item: BookingItem) => {
   confirmCancelTarget.value = item
 }
 
-// ยืนยันการยกเลิกคำขอ + ปิดหน้าต่างรายละเอียดทันที
 const confirmCancelBooking = () => {
   if (!confirmCancelTarget.value) return
   const targetId = confirmCancelTarget.value.id
   calendarStore.cancelBooking(targetId)
 
-  // ปิดทั้ง Modal ยืนยัน และ Drawer ด้านข้าง
   confirmCancelTarget.value = null
   activeDetailBooking.value = null
   isEditingBooking.value = false
@@ -405,9 +413,9 @@ const getStatusBadgeClass = (status: string) => {
           :class="item.type"
         >
           <div class="toast-icon-wrap">
-            <span v-if="item.type === 'success'">✓</span>
-            <span v-else-if="item.type === 'warning'">!</span>
-            <span v-else>✕</span>
+            <Check v-if="item.type === 'success'" :size="15" :stroke-width="2.5" />
+            <AlertCircle v-else-if="item.type === 'warning'" :size="15" :stroke-width="2.5" />
+            <X v-else :size="15" :stroke-width="2.5" />
           </div>
 
           <div class="toast-content">
@@ -421,7 +429,7 @@ const getStatusBadgeClass = (status: string) => {
             aria-label="ปิดการแจ้งเตือน"
             @click="removeNotification(item.id)"
           >
-            ✕
+            <X :size="14" :stroke-width="2.2" />
           </button>
 
           <div class="toast-progress-track">
@@ -485,15 +493,24 @@ const getStatusBadgeClass = (status: string) => {
             :class="{ open: showProfileMenu }"
             @click="showProfileMenu = !showProfileMenu"
           >
-            <span class="login-user-icon">👤</span>
+            <span class="login-user-badge">
+              <User :size="15" :stroke-width="2" />
+            </span>
             <span>{{ currentUserName }}</span>
-            <span class="profile-chevron" :class="{ rotated: showProfileMenu }">⌄</span>
+            <ChevronDown
+              :size="15"
+              :stroke-width="2.2"
+              class="profile-chevron"
+              :class="{ rotated: showProfileMenu }"
+            />
           </button>
 
           <Transition name="profile-smooth">
             <div v-if="showProfileMenu" class="profile-menu-card">
               <div class="profile-menu-head">
-                <div class="pm-avatar">👤</div>
+                <div class="pm-avatar">
+                  <User :size="18" :stroke-width="2" />
+                </div>
                 <div class="pm-info">
                   <div class="pm-name">{{ currentUserName }}</div>
                   <div class="pm-dept">{{ currentUserDept }}</div>
@@ -503,12 +520,12 @@ const getStatusBadgeClass = (status: string) => {
               <div class="pm-divider"></div>
 
               <button type="button" class="pm-action-btn gov-btn" @click="openProfileSettings">
-                <span>⚙️</span>
+                <Settings :size="16" :stroke-width="2" />
                 <span>ตั้งค่าบัญชีผู้ใช้</span>
               </button>
 
               <button type="button" class="pm-action-btn logout gov-btn" @click="handleLogout">
-                <span>🚪</span>
+                <LogOut :size="16" :stroke-width="2" />
                 <span>ออกจากระบบ</span>
               </button>
             </div>
@@ -532,7 +549,8 @@ const getStatusBadgeClass = (status: string) => {
 
           <div class="header-actions">
             <button type="button" class="btn-primary-green gov-btn" @click="showBookingModal = true">
-              + จองรถยนต์
+              <Plus :size="16" :stroke-width="2.4" />
+              <span>จองรถยนต์</span>
             </button>
             <button
               v-if="activeTab !== 'calendar'"
@@ -540,7 +558,8 @@ const getStatusBadgeClass = (status: string) => {
               class="btn-outline-white gov-btn"
               @click="activeTab = 'calendar'"
             >
-              ← ย้อนกลับ
+              <ArrowLeft :size="15" :stroke-width="2.2" />
+              <span>ย้อนกลับ</span>
             </button>
           </div>
         </div>
@@ -599,7 +618,12 @@ const getStatusBadgeClass = (status: string) => {
                   @click="showLimitDropdown = !showLimitDropdown"
                 >
                   <span>{{ maxEventsPerCell }} รายการ</span>
-                  <span class="small-chevron" :class="{ rotated: showLimitDropdown }">⌄</span>
+                  <ChevronDown
+                    :size="14"
+                    :stroke-width="2.2"
+                    class="small-chevron"
+                    :class="{ rotated: showLimitDropdown }"
+                  />
                 </button>
                 <Transition name="dropdown-pop">
                   <div v-if="showLimitDropdown" class="limit-menu">
@@ -622,7 +646,8 @@ const getStatusBadgeClass = (status: string) => {
                 class="control-pill-btn gov-btn"
                 @click="isCalendarExpanded = !isCalendarExpanded"
               >
-                <span>⛶</span>
+                <Minimize2 v-if="isCalendarExpanded" :size="14" :stroke-width="2" />
+                <Maximize2 v-else :size="14" :stroke-width="2" />
                 <span>{{ isCalendarExpanded ? 'ย่อขนาดปกติ' : 'ขยายเต็มจอ' }}</span>
               </button>
             </div>
@@ -630,8 +655,12 @@ const getStatusBadgeClass = (status: string) => {
 
           <div class="calendar-toolbar">
             <div class="nav-btn-group">
-              <button type="button" class="tool-btn gov-btn" @click="prevMonth">‹</button>
-              <button type="button" class="tool-btn gov-btn" @click="nextMonth">›</button>
+              <button type="button" class="tool-btn gov-btn" @click="prevMonth">
+                <ChevronLeft :size="15" :stroke-width="2.2" />
+              </button>
+              <button type="button" class="tool-btn gov-btn" @click="nextMonth">
+                <ChevronRight :size="15" :stroke-width="2.2" />
+              </button>
               <button type="button" class="tool-btn today-btn gov-btn" @click="goToday">วันนี้</button>
             </div>
 
@@ -699,10 +728,10 @@ const getStatusBadgeClass = (status: string) => {
                   v-for="ev in calendarStore.getBookingsByDate(cell.dateStr).slice(0, maxEventsPerCell)"
                   :key="ev.id"
                   class="event-chip"
-                  :title="`${ev.startTime} - ${ev.endTime} น. | ${ev.origin} ➔ ${ev.destination}`"
+                  :title="`${ev.startTime} - ${ev.endTime} น. | ${ev.origin} → ${ev.destination}`"
                 >
                   <div class="event-chip-time">{{ ev.startTime }} - {{ ev.endTime }} น.</div>
-                  <div class="event-chip-dest">{{ ev.origin }} ➔ {{ ev.destination }}</div>
+                  <div class="event-chip-dest">{{ ev.origin }} → {{ ev.destination }}</div>
                 </div>
 
                 <div
@@ -729,7 +758,6 @@ const getStatusBadgeClass = (status: string) => {
 
               <div class="dash-driver-right">
                 <span class="ready-pill-green">{{ currentDriverSummary.readyRatio }}</span>
-               
               </div>
             </div>
 
@@ -747,8 +775,11 @@ const getStatusBadgeClass = (status: string) => {
 
           <div class="side-card-box">
             <div class="side-card-header-row">
-              <h3 class="side-card-heading">
-                📅 รายการวันที่ {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}
+              <h3 class="side-card-heading with-icon">
+                <span class="mini-mint-icon">
+                  <Calendar :size="15" :stroke-width="2" />
+                </span>
+                <span>รายการวันที่ {{ calendarStore.formatThaiShortDate(calendarStore.selectedDate) }}</span>
               </h3>
             </div>
 
@@ -759,14 +790,20 @@ const getStatusBadgeClass = (status: string) => {
             <div v-else class="booking-list">
               <div v-for="item in selectedDayBookings" :key="item.id" class="booking-item-card">
                 <div class="booking-item-top">
-                  <span class="time-badge">🕒 {{ item.startTime }} - {{ item.endTime }} น.</span>
+                  <span class="time-badge">
+                    <Clock :size="13" :stroke-width="2.2" />
+                    <span>{{ item.startTime }} - {{ item.endTime }} น.</span>
+                  </span>
                   <span class="status-badge-pill" :class="getStatusBadgeClass(item.status)">
                     <span class="dot"></span> {{ item.status }}
                   </span>
                 </div>
 
                 <div class="booking-dest">
-                  📍 {{ item.origin }} <span class="route-arrow">➔</span> {{ item.destination }}
+                  <MapPin :size="14" :stroke-width="2.2" class="inline-green-icon" />
+                  <span>{{ item.origin }}</span>
+                  <ArrowRight :size="13" :stroke-width="2.4" class="route-arrow-icon" />
+                  <span>{{ item.destination }}</span>
                 </div>
                 <div class="booking-meta">ผู้ขอใช้: {{ item.requesterName }} ({{ item.requesterDepartment }})</div>
                 <div class="booking-meta">วัตถุประสงค์: {{ item.purpose }}</div>
@@ -779,7 +816,12 @@ const getStatusBadgeClass = (status: string) => {
 
           <div class="side-card-box">
             <div class="side-card-header-row">
-              <h3 class="side-card-heading">📅 การใช้รถพรุ่งนี้</h3>
+              <h3 class="side-card-heading with-icon">
+                <span class="mini-mint-icon">
+                  <Calendar :size="15" :stroke-width="2" />
+                </span>
+                <span>การใช้รถพรุ่งนี้</span>
+              </h3>
               <span class="tomorrow-date-pill">
                 {{ calendarStore.formatThaiShortDate(tomorrowDateStr) }}
               </span>
@@ -792,13 +834,19 @@ const getStatusBadgeClass = (status: string) => {
             <div v-else class="booking-list">
               <div v-for="item in tomorrowBookings" :key="item.id" class="booking-item-card">
                 <div class="booking-item-top">
-                  <span class="time-badge">🕒 {{ item.startTime }} - {{ item.endTime }} น.</span>
+                  <span class="time-badge">
+                    <Clock :size="13" :stroke-width="2.2" />
+                    <span>{{ item.startTime }} - {{ item.endTime }} น.</span>
+                  </span>
                   <span class="status-badge-pill" :class="getStatusBadgeClass(item.status)">
                     <span class="dot"></span> {{ item.status }}
                   </span>
                 </div>
                 <div class="booking-dest">
-                  📍 {{ item.origin }} <span class="route-arrow">➔</span> {{ item.destination }}
+                  <MapPin :size="14" :stroke-width="2.2" class="inline-green-icon" />
+                  <span>{{ item.origin }}</span>
+                  <ArrowRight :size="13" :stroke-width="2.4" class="route-arrow-icon" />
+                  <span>{{ item.destination }}</span>
                 </div>
                 <div class="booking-meta">{{ item.purpose }}</div>
               </div>
@@ -859,7 +907,7 @@ const getStatusBadgeClass = (status: string) => {
                 <tr>
                   <th>เลขที่คำขอ</th>
                   <th>วันเดินทาง</th>
-                  <th>เส้นทาง (เริ่มต้น ➔ จุดหมาย)</th>
+                  <th>เส้นทาง (เริ่มต้น → จุดหมาย)</th>
                   <th>ผู้โดยสาร</th>
                   <th>สถานะ</th>
                   <th class="text-center">การดำเนินการ</th>
@@ -872,7 +920,7 @@ const getStatusBadgeClass = (status: string) => {
                   <td class="bk-dest-cell">
                     <div class="route-cell-main">
                       <span class="origin-tag">{{ b.origin || 'สำนักงาน' }}</span>
-                      <span class="route-arrow">➔</span>
+                      <ArrowRight :size="13" :stroke-width="2.3" class="route-arrow-icon" />
                       <span class="dest-tag">{{ b.destination }}</span>
                     </div>
                     <div v-if="b.distance" class="route-dist-sub">ระยะทางประมาณ {{ b.distance }}</div>
@@ -904,7 +952,9 @@ const getStatusBadgeClass = (status: string) => {
       <!-- ==================================================== -->
       <section v-else-if="activeTab === 'manual'" class="manual-formal-wrapper">
         <div class="manual-doc-header">
-          <div class="doc-emblem">🏛️</div>
+          <div class="doc-emblem">
+            <Landmark :size="26" :stroke-width="1.9" />
+          </div>
           <div>
             <span class="doc-ref-tag">ระเบียบปฏิบัติงานยานพาหนะ • งานบริหารทั่วไป</span>
             <h2 class="doc-main-title">คู่มือและหลักเกณฑ์การขอใช้รถยนต์ส่วนกลาง</h2>
@@ -967,9 +1017,14 @@ const getStatusBadgeClass = (status: string) => {
       >
         <div class="settings-modal-card">
           <div class="settings-modal-top">
-            <h3>⚙️ ตั้งค่าบัญชีผู้ใช้</h3>
+            <h3 class="settings-title-with-icon">
+              <span class="mini-mint-icon">
+                <Settings :size="16" :stroke-width="2" />
+              </span>
+              <span>ตั้งค่าบัญชีผู้ใช้</span>
+            </h3>
             <button type="button" class="drawer-close-btn gov-btn" @click="showProfileSettingsModal = false">
-              ✕
+              <X :size="18" :stroke-width="2.1" />
             </button>
           </div>
 
@@ -992,14 +1047,15 @@ const getStatusBadgeClass = (status: string) => {
               ยกเลิก
             </button>
             <button type="button" class="btn-save-edit gov-btn" @click="saveProfileSettings">
-              ✓ บันทึกการตั้งค่า
+              <Check :size="15" :stroke-width="2.4" />
+              <span>บันทึกการตั้งค่า</span>
             </button>
           </div>
         </div>
       </div>
     </Transition>
 
-    <!-- DRAWER: Frame รายละเอียดคำขอ & Frame แก้ไขคำขอ -->
+    <!-- DRAWER: Frame รายละเอียดคำขอ & Frame แก้ไขคำขอ (ปรับสัดส่วนตรงตามรูปที่ 3) -->
     <Transition name="drawer-fade">
       <div
         v-if="activeDetailBooking"
@@ -1009,10 +1065,10 @@ const getStatusBadgeClass = (status: string) => {
         <div class="drawer-panel">
           <template v-if="!isEditingBooking">
             <div class="drawer-header">
-              <div>
+              <div class="drawer-header-left">
                 <div class="drawer-bk-id">{{ activeDetailBooking.id }}</div>
                 <h2 class="drawer-title">
-                  {{ activeDetailBooking.origin }} ➔ {{ activeDetailBooking.destination }}
+                  {{ activeDetailBooking.origin }} → {{ activeDetailBooking.destination }}
                 </h2>
                 <div class="drawer-status-row">
                   <span
@@ -1025,10 +1081,11 @@ const getStatusBadgeClass = (status: string) => {
               </div>
               <button
                 type="button"
-                class="drawer-close-btn gov-btn"
+                class="drawer-close-square gov-btn"
+                aria-label="ปิดรายละเอียด"
                 @click="closeDetailDrawer"
               >
-                ✕
+                <X :size="20" :stroke-width="2" />
               </button>
             </div>
 
@@ -1051,7 +1108,7 @@ const getStatusBadgeClass = (status: string) => {
                 </div>
 
                 <div class="spec-row">
-                  <span class="spec-label">จุดหมายปลายทาง</span>
+                  <span class="spec-label">สถานที่</span>
                   <span class="spec-val">{{ activeDetailBooking.destination }}</span>
                 </div>
 
@@ -1124,6 +1181,7 @@ const getStatusBadgeClass = (status: string) => {
               </div>
             </div>
 
+            <!-- แถบด้านล่างของ Drawer -->
             <div
               v-if="activeDetailBooking.status === 'รออนุมัติ'"
               class="drawer-footer-actions"
@@ -1136,8 +1194,15 @@ const getStatusBadgeClass = (status: string) => {
                 ยกเลิกคำขอ
               </button>
               <button type="button" class="btn-edit-req gov-btn" @click="startEditDrawer">
-                ✎ แก้ไขคำขอ
+                <Pencil :size="14" :stroke-width="2.1" />
+                <span>แก้ไขคำขอ</span>
               </button>
+            </div>
+            <div v-else class="drawer-footer-note">
+              <div class="footer-note-main">สถานะรายการ: {{ activeDetailBooking.status }}</div>
+              <div class="footer-note-sub">
+                ยื่นคำขอเมื่อ {{ activeDetailBooking.submittedAt }}
+              </div>
             </div>
           </template>
 
@@ -1147,15 +1212,15 @@ const getStatusBadgeClass = (status: string) => {
                 <div class="drawer-bk-id">{{ activeDetailBooking.id }}</div>
                 <h2 class="drawer-title">แก้ไขคำขอ</h2>
                 <div class="drawer-sub-place">
-                  {{ activeDetailBooking.origin }} ➔ {{ activeDetailBooking.destination }}
+                  {{ activeDetailBooking.origin }} → {{ activeDetailBooking.destination }}
                 </div>
               </div>
               <button
                 type="button"
-                class="drawer-close-btn gov-btn"
+                class="drawer-close-square gov-btn"
                 @click="isEditingBooking = false"
               >
-                ✕
+                <X :size="20" :stroke-width="2" />
               </button>
             </div>
 
@@ -1231,7 +1296,8 @@ const getStatusBadgeClass = (status: string) => {
                 ยกเลิก
               </button>
               <button type="button" class="btn-save-edit gov-btn" @click="saveEditedBooking">
-                ✓ บันทึกการแก้ไข
+                <Check :size="15" :stroke-width="2.4" />
+                <span>บันทึกการแก้ไข</span>
               </button>
             </div>
           </template>
@@ -1247,7 +1313,9 @@ const getStatusBadgeClass = (status: string) => {
         @click.self="confirmCancelTarget = null"
       >
         <div class="confirm-dialog-card">
-          <div class="confirm-icon-circle">⚠️</div>
+          <div class="confirm-icon-circle">
+            <AlertTriangle :size="24" :stroke-width="2.1" />
+          </div>
           <h3 class="confirm-title">ยืนยันการยกเลิกคำขอจองรถ</h3>
           <p class="confirm-desc">
             คุณต้องการยกเลิกรายการคำขอเลขที่ <strong>{{ confirmCancelTarget.id }}</strong> ใช่หรือไม่?
@@ -1260,7 +1328,7 @@ const getStatusBadgeClass = (status: string) => {
             </div>
             <div class="cs-row">
               <span>เส้นทาง:</span>
-              <strong>{{ confirmCancelTarget.origin }} ➔ {{ confirmCancelTarget.destination }}</strong>
+              <strong>{{ confirmCancelTarget.origin }} → {{ confirmCancelTarget.destination }}</strong>
             </div>
           </div>
 
@@ -1288,7 +1356,7 @@ const getStatusBadgeClass = (status: string) => {
 
 <style scoped>
 /* ==================================================== */
-/* Floating Notification Toast (มุมขวาบน ดีไซน์งานราชการ) */
+/* Floating Notification Toast                          */
 /* ==================================================== */
 .notification-stack {
   position: fixed;
@@ -1321,19 +1389,9 @@ const getStatusBadgeClass = (status: string) => {
     0 6px 14px -4px rgba(15, 61, 46, 0.08);
 }
 
-.toast-card.success {
-  border-left: 4px solid #0e6f50;
-}
-
-.toast-card.warning {
-  border-left: 4px solid #d97706;
-  border-color: #fde68a;
-}
-
-.toast-card.error {
-  border-left: 4px solid #dc2626;
-  border-color: #fecaca;
-}
+.toast-card.success { border-left: 4px solid #0e6f50; }
+.toast-card.warning { border-left: 4px solid #d97706; border-color: #fde68a; }
+.toast-card.error { border-left: 4px solid #dc2626; border-color: #fecaca; }
 
 .toast-icon-wrap {
   width: 28px;
@@ -1342,61 +1400,31 @@ const getStatusBadgeClass = (status: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.84rem;
-  font-weight: 800;
   flex-shrink: 0;
   margin-top: 1px;
 }
 
-.toast-card.success .toast-icon-wrap {
-  background-color: #dcfce7;
-  color: #0e6f50;
-}
+.toast-card.success .toast-icon-wrap { background-color: #dcfce7; color: #0e6f50; }
+.toast-card.warning .toast-icon-wrap { background-color: #fef3c7; color: #b45309; }
+.toast-card.error .toast-icon-wrap { background-color: #fee2e2; color: #dc2626; }
 
-.toast-card.warning .toast-icon-wrap {
-  background-color: #fef3c7;
-  color: #b45309;
-}
-
-.toast-card.error .toast-icon-wrap {
-  background-color: #fee2e2;
-  color: #dc2626;
-}
-
-.toast-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.toast-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.3;
-}
-
-.toast-msg {
-  font-size: 0.76rem;
-  color: #4b5563;
-  margin-top: 0.18rem;
-  line-height: 1.4;
-}
+.toast-content { flex: 1; min-width: 0; }
+.toast-title { font-size: 0.85rem; font-weight: 700; color: #111827; line-height: 1.3; }
+.toast-msg { font-size: 0.76rem; color: #4b5563; margin-top: 0.18rem; line-height: 1.4; }
 
 .toast-dismiss {
   background: transparent;
   border: none;
   color: #9ca3af;
-  font-size: 0.82rem;
   cursor: pointer;
-  padding: 0.15rem 0.3rem;
+  padding: 0.2rem;
   border-radius: 6px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.toast-dismiss:hover {
-  background-color: #f3f4f6;
-  color: #374151;
-}
+.toast-dismiss:hover { background-color: #f3f4f6; color: #374151; }
 
 .toast-progress-track {
   position: absolute;
@@ -1414,39 +1442,19 @@ const getStatusBadgeClass = (status: string) => {
   animation: toast-countdown 4.2s linear forwards;
 }
 
-.toast-card.success .toast-progress-bar {
-  background-color: #0e6f50;
-}
-.toast-card.warning .toast-progress-bar {
-  background-color: #d97706;
-}
-.toast-card.error .toast-progress-bar {
-  background-color: #dc2626;
-}
+.toast-card.success .toast-progress-bar { background-color: #0e6f50; }
+.toast-card.warning .toast-progress-bar { background-color: #d97706; }
+.toast-card.error .toast-progress-bar { background-color: #dc2626; }
 
 @keyframes toast-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
-.notif-slide-enter-active {
-  transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.notif-slide-leave-active {
-  transition: all 0.22s ease;
-}
-.notif-slide-enter-from {
-  opacity: 0;
-  transform: translateX(36px) scale(0.95);
-}
-.notif-slide-leave-to {
-  opacity: 0;
-  transform: translateX(28px) scale(0.95);
-}
+.notif-slide-enter-active { transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.notif-slide-leave-active { transition: all 0.22s ease; }
+.notif-slide-enter-from { opacity: 0; transform: translateX(36px) scale(0.95); }
+.notif-slide-leave-to { opacity: 0; transform: translateX(28px) scale(0.95); }
 
 /* ==================================================== */
 /* Modal ยืนยันก่อนยกเลิกคำขอ                           */
@@ -1480,26 +1488,15 @@ const getStatusBadgeClass = (status: string) => {
   height: 52px;
   border-radius: 50%;
   background-color: #fef3c7;
+  color: #b45309;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
   margin: 0 auto 0.85rem;
 }
 
-.confirm-title {
-  margin: 0;
-  font-size: 1.12rem;
-  font-weight: 700;
-  color: #111827;
-}
-
-.confirm-desc {
-  margin: 0.4rem 0 1rem;
-  font-size: 0.84rem;
-  color: #4b5563;
-  line-height: 1.5;
-}
+.confirm-title { margin: 0; font-size: 1.12rem; font-weight: 700; color: #111827; }
+.confirm-desc { margin: 0.4rem 0 1rem; font-size: 0.84rem; color: #4b5563; line-height: 1.5; }
 
 .confirm-summary-box {
   background-color: #f9fafb;
@@ -1513,23 +1510,9 @@ const getStatusBadgeClass = (status: string) => {
   margin-bottom: 1.2rem;
 }
 
-.cs-row {
-  font-size: 0.78rem;
-  color: #4b5563;
-  display: flex;
-  flex-direction: column;
-}
-
-.cs-row strong {
-  color: #111827;
-  font-weight: 600;
-}
-
-.confirm-actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.65rem;
-}
+.cs-row { font-size: 0.78rem; color: #4b5563; display: flex; flex-direction: column; }
+.cs-row strong { color: #111827; font-weight: 600; }
+.confirm-actions { display: flex; justify-content: center; gap: 0.65rem; }
 
 .btn-confirm-danger {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
@@ -1544,34 +1527,17 @@ const getStatusBadgeClass = (status: string) => {
   box-shadow: 0 4px 12px rgba(220, 38, 38, 0.26);
 }
 
-.btn-confirm-danger:hover {
-  box-shadow: 0 8px 18px rgba(220, 38, 38, 0.35);
-}
-
-.confirm-pop-enter-active {
-  transition: opacity 0.2s ease;
-}
-.confirm-pop-leave-active {
-  transition: opacity 0.16s ease;
-}
+.confirm-pop-enter-active { transition: opacity 0.2s ease; }
+.confirm-pop-leave-active { transition: opacity 0.16s ease; }
 .confirm-pop-enter-from,
-.confirm-pop-leave-to {
-  opacity: 0;
-}
-
+.confirm-pop-leave-to { opacity: 0; }
 .confirm-pop-enter-active .confirm-dialog-card {
   animation: confirm-bounce-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes confirm-bounce-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ==================================================== */
@@ -1588,14 +1554,8 @@ const getStatusBadgeClass = (status: string) => {
   will-change: transform;
 }
 
-.gov-btn:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-}
-
-.gov-btn:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.975);
-  transition-duration: 0.1s;
-}
+.gov-btn:hover:not(:disabled) { transform: translateY(-1.5px); }
+.gov-btn:active:not(:disabled) { transform: translateY(0.5px) scale(0.975); transition-duration: 0.1s; }
 
 .gov-nav-btn {
   position: relative;
@@ -1617,13 +1577,7 @@ const getStatusBadgeClass = (status: string) => {
 }
 
 .gov-nav-btn:hover::after,
-.gov-nav-btn.active::after {
-  transform: scaleX(1);
-}
-
-.gov-nav-btn:active {
-  transform: scale(0.97);
-}
+.gov-nav-btn.active::after { transform: scaleX(1); }
 
 .page-wrapper {
   min-height: 100vh;
@@ -1643,17 +1597,8 @@ const getStatusBadgeClass = (status: string) => {
   font-size: 0.8rem;
 }
 
-.nav-brand {
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  cursor: pointer;
-}
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
+.nav-brand { font-weight: 600; letter-spacing: 0.2px; cursor: pointer; }
+.nav-links { display: flex; align-items: center; gap: 1.25rem; }
 
 .nav-link-item {
   background: transparent;
@@ -1666,9 +1611,7 @@ const getStatusBadgeClass = (status: string) => {
 }
 
 .nav-link-item:hover,
-.nav-link-item.active {
-  color: #ffffff;
-}
+.nav-link-item.active { color: #ffffff; }
 
 .main-container {
   max-width: 1260px;
@@ -1676,19 +1619,12 @@ const getStatusBadgeClass = (status: string) => {
   padding: 0.9rem 1.5rem 2.5rem;
 }
 
-.top-user-bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.65rem;
-}
-
-.profile-dropdown-wrapper {
-  position: relative;
-}
+.top-user-bar { display: flex; justify-content: flex-end; margin-bottom: 0.65rem; }
+.profile-dropdown-wrapper { position: relative; }
 
 .login-user-pill {
   background-color: #ffffff;
-  padding: 0.42rem 1.05rem;
+  padding: 0.38rem 0.95rem 0.38rem 0.45rem;
   border-radius: 999px;
   font-size: 0.84rem;
   font-weight: 600;
@@ -1696,40 +1632,38 @@ const getStatusBadgeClass = (status: string) => {
   color: #1f2937;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   box-shadow: 0 3px 10px rgba(15, 61, 46, 0.08);
   border: 1px solid #e2ece7;
   cursor: pointer;
 }
 
 .login-user-pill:hover,
-.login-user-pill.open {
-  border-color: #0e6f50;
-  box-shadow: 0 8px 18px rgba(14, 111, 80, 0.14);
-}
+.login-user-pill.open { border-color: #0e6f50; box-shadow: 0 8px 18px rgba(14, 111, 80, 0.14); }
 
-.login-user-icon {
-  color: #4f46e5;
-  font-size: 0.95rem;
+.login-user-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #dcfce7;
+  color: #0e6f50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .profile-chevron {
-  font-size: 0.92rem;
   color: #6b7280;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  line-height: 1;
 }
 
-.profile-chevron.rotated {
-  transform: rotate(180deg);
-  color: #0e6f50;
-}
+.profile-chevron.rotated { transform: rotate(180deg); color: #0e6f50; }
 
 .profile-menu-card {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 245px;
+  width: 248px;
   background-color: #ffffff;
   border: 1px solid #dce9e3;
   border-radius: 14px;
@@ -1739,51 +1673,24 @@ const getStatusBadgeClass = (status: string) => {
   transform-origin: top right;
 }
 
-.profile-menu-head {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.45rem 0.55rem;
-}
+.profile-menu-head { display: flex; align-items: center; gap: 0.65rem; padding: 0.45rem 0.55rem; }
 
 .pm-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: #e6f4ee;
+  background-color: #dcfce7;
+  color: #0e6f50;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
   flex-shrink: 0;
 }
 
-.pm-info {
-  min-width: 0;
-}
-
-.pm-name {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pm-dept {
-  font-size: 0.72rem;
-  color: #6b7280;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pm-divider {
-  height: 1px;
-  background-color: #eef2f0;
-  margin: 0.4rem 0;
-}
+.pm-info { min-width: 0; }
+.pm-name { font-size: 0.84rem; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-dept { font-size: 0.72rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-divider { height: 1px; background-color: #eef2f0; margin: 0.4rem 0; }
 
 .pm-action-btn {
   width: 100%;
@@ -1793,7 +1700,7 @@ const getStatusBadgeClass = (status: string) => {
   padding: 0.52rem 0.65rem;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   font-size: 0.8rem;
   font-weight: 600;
   font-family: inherit;
@@ -1801,31 +1708,14 @@ const getStatusBadgeClass = (status: string) => {
   cursor: pointer;
 }
 
-.pm-action-btn:hover {
-  background-color: #eef7f3;
-  color: #0e6f50;
-}
+.pm-action-btn:hover { background-color: #eef7f3; color: #0e6f50; }
+.pm-action-btn.logout { color: #dc2626; }
+.pm-action-btn.logout:hover { background-color: #fef2f2; color: #b91c1c; }
 
-.pm-action-btn.logout {
-  color: #dc2626;
-}
-
-.pm-action-btn.logout:hover {
-  background-color: #fef2f2;
-  color: #b91c1c;
-}
-
-.profile-smooth-enter-active {
-  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.profile-smooth-leave-active {
-  transition: all 0.15s ease;
-}
+.profile-smooth-enter-active { transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.profile-smooth-leave-active { transition: all 0.15s ease; }
 .profile-smooth-enter-from,
-.profile-smooth-leave-to {
-  opacity: 0;
-  transform: translateY(-8px) scale(0.95);
-}
+.profile-smooth-leave-to { opacity: 0; transform: translateY(-8px) scale(0.95); }
 
 .settings-modal-mask {
   position: fixed;
@@ -1848,25 +1738,9 @@ const getStatusBadgeClass = (status: string) => {
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
 }
 
-.settings-modal-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.settings-modal-top h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  color: #0f3d2e;
-}
-
-.settings-modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 1.1rem;
-}
+.settings-modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.settings-title-with-icon { margin: 0; font-size: 1.05rem; color: #0f3d2e; display: inline-flex; align-items: center; gap: 0.55rem; }
+.settings-modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.1rem; }
 
 .header-card {
   background: linear-gradient(120deg, #d7ede3 0%, #e6f4ee 65%, #d9efe5 100%);
@@ -1875,31 +1749,10 @@ const getStatusBadgeClass = (status: string) => {
   margin-bottom: 1.15rem;
 }
 
-.header-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 0.95rem;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #0f3d2e;
-}
-
-.page-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.82rem;
-  color: #4b6b5e;
-}
-
-.header-actions {
-  display: flex;
-  gap: 0.5rem;
-}
+.header-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.95rem; }
+.page-title { margin: 0; font-size: 1.35rem; font-weight: 700; color: #0f3d2e; }
+.page-subtitle { margin: 0.2rem 0 0; font-size: 0.82rem; color: #4b6b5e; }
+.header-actions { display: flex; gap: 0.5rem; }
 
 .btn-primary-green {
   background: linear-gradient(135deg, #137a58 0%, #0b5a40 100%);
@@ -1911,11 +1764,10 @@ const getStatusBadgeClass = (status: string) => {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   box-shadow: 0 3px 10px rgba(14, 111, 80, 0.26);
-}
-
-.btn-primary-green:hover {
-  box-shadow: 0 7px 16px rgba(14, 111, 80, 0.36);
 }
 
 .btn-outline-white {
@@ -1928,19 +1780,14 @@ const getStatusBadgeClass = (status: string) => {
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-.btn-outline-white:hover {
-  border-color: #0e6f50;
-  color: #0e6f50;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
-}
+.btn-outline-white:hover { border-color: #0e6f50; color: #0e6f50; }
 
-.sub-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .sub-tab-btn {
   background-color: #ffffff;
@@ -1954,19 +1801,8 @@ const getStatusBadgeClass = (status: string) => {
   cursor: pointer;
 }
 
-.sub-tab-btn:hover:not(.active) {
-  border-color: #0e6f50;
-  color: #0e6f50;
-  background-color: #f8fcf9;
-}
-
-.sub-tab-btn.active {
-  background-color: #0e6f50;
-  color: #ffffff;
-  border-color: #0e6f50;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(14, 111, 80, 0.24);
-}
+.sub-tab-btn:hover:not(.active) { border-color: #0e6f50; color: #0e6f50; background-color: #f8fcf9; }
+.sub-tab-btn.active { background-color: #0e6f50; color: #ffffff; border-color: #0e6f50; font-weight: 600; box-shadow: 0 4px 12px rgba(14, 111, 80, 0.24); }
 
 .calendar-content-grid {
   display: grid;
@@ -1975,9 +1811,7 @@ const getStatusBadgeClass = (status: string) => {
   align-items: start;
 }
 
-.calendar-content-grid.expanded {
-  grid-template-columns: 1fr;
-}
+.calendar-content-grid.expanded { grid-template-columns: 1fr; }
 
 .calendar-card {
   background-color: #ffffff;
@@ -1987,27 +1821,9 @@ const getStatusBadgeClass = (status: string) => {
   border: 1px solid #e8f0ec;
 }
 
-.cal-card-top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-
-.cal-title-with-live {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.cal-card-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #111827;
-}
+.cal-card-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.cal-title-with-live { display: flex; align-items: center; gap: 0.65rem; }
+.cal-card-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: #111827; }
 
 .live-date-badge {
   display: inline-flex;
@@ -2022,28 +1838,10 @@ const getStatusBadgeClass = (status: string) => {
   border-radius: 999px;
 }
 
-.live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-}
-
-.cal-card-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.control-label {
-  font-size: 0.78rem;
-  color: #6b7280;
-}
-
-.limit-dropdown-wrap {
-  position: relative;
-}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+.cal-card-controls { display: flex; align-items: center; gap: 0.55rem; }
+.control-label { font-size: 0.78rem; color: #6b7280; }
+.limit-dropdown-wrap { position: relative; }
 
 .control-pill-btn {
   background-color: #f3f7f5;
@@ -2060,31 +1858,14 @@ const getStatusBadgeClass = (status: string) => {
   cursor: pointer;
 }
 
-.control-pill-btn:hover {
-  background-color: #e6f4ee;
-  border-color: #b7dcd0;
-}
+.control-pill-btn:hover { background-color: #e6f4ee; border-color: #b7dcd0; }
+.small-chevron { transition: transform 0.22s ease; }
+.small-chevron.rotated { transform: rotate(180deg); }
 
-.small-chevron {
-  display: inline-block;
-  transition: transform 0.22s ease;
-}
-
-.small-chevron.rotated {
-  transform: rotate(180deg);
-}
-
-.dropdown-pop-enter-active {
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.dropdown-pop-leave-active {
-  transition: all 0.14s ease;
-}
+.dropdown-pop-enter-active { transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.dropdown-pop-leave-active { transition: all 0.14s ease; }
 .dropdown-pop-enter-from,
-.dropdown-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-6px) scale(0.97);
-}
+.dropdown-pop-leave-to { opacity: 0; transform: translateY(-6px) scale(0.97); }
 
 .limit-menu {
   position: absolute;
@@ -2112,17 +1893,9 @@ const getStatusBadgeClass = (status: string) => {
 }
 
 .limit-opt:hover,
-.limit-opt.active {
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-weight: 700;
-}
+.limit-opt.active { background-color: #e6f4ee; color: #147a55; font-weight: 700; }
 
-.right-sidebar-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.95rem;
-}
+.right-sidebar-stack { display: flex; flex-direction: column; gap: 0.95rem; }
 
 .side-card-box {
   background-color: #ffffff;
@@ -2132,41 +1905,25 @@ const getStatusBadgeClass = (status: string) => {
   border: 1px solid #e8f0ec;
 }
 
-.side-card-header-row {
-  display: flex;
-  justify-content: space-between;
+.side-card-header-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.side-card-heading { margin: 0; font-size: 0.98rem; font-weight: 700; color: #111827; }
+.side-card-heading.with-icon { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+.mini-mint-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background-color: #dcfce7;
+  color: #0e6f50;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.side-card-heading {
-  margin: 0;
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: #111827;
-}
-
-.side-sub-date {
-  font-size: 0.8rem;
-  color: #6b7280;
-  margin-top: 0.18rem;
-}
-
-.dash-driver-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-bottom: 0.95rem;
-}
-
-.dash-driver-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.45rem;
-}
+.side-sub-date { font-size: 0.8rem; color: #6b7280; margin-top: 0.18rem; }
+.dash-driver-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.95rem; }
+.dash-driver-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
 
 .ready-pill-green {
   background-color: #e6f4ee;
@@ -2178,48 +1935,7 @@ const getStatusBadgeClass = (status: string) => {
   white-space: nowrap;
 }
 
-.date-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.step-arrow {
-  background: transparent;
-  border: none;
-  color: #147a55;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0.1rem 0.3rem;
-  border-radius: 6px;
-}
-
-.step-arrow:hover {
-  background-color: #e6f4ee;
-}
-
-.step-today {
-  background: transparent;
-  border: none;
-  color: #147a55;
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 0.1rem 0.4rem;
-  border-radius: 6px;
-}
-
-.step-today:hover {
-  background-color: #e6f4ee;
-}
-
-.dash-driver-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+.dash-driver-bottom { display: flex; justify-content: space-between; align-items: center; }
 
 .leave-pill-green {
   background-color: #e6f4ee;
@@ -2230,19 +1946,8 @@ const getStatusBadgeClass = (status: string) => {
   border-radius: 999px;
 }
 
-.short-date-right {
-  font-size: 0.82rem;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.driver-leave-detail {
-  margin-top: 0.7rem;
-  padding-top: 0.6rem;
-  border-top: 1px dashed #e5e7eb;
-  font-size: 0.75rem;
-  color: #4b5563;
-}
+.short-date-right { font-size: 0.82rem; color: #6b7280; font-weight: 500; }
+.driver-leave-detail { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px dashed #e5e7eb; font-size: 0.75rem; color: #4b5563; }
 
 .tomorrow-date-pill {
   background-color: #e6f4ee;
@@ -2254,57 +1959,29 @@ const getStatusBadgeClass = (status: string) => {
   white-space: nowrap;
 }
 
-.dash-empty-center {
-  text-align: center;
-  color: #6b7280;
-  font-size: 0.84rem;
-  padding: 1.15rem 0 0.45rem;
-}
+.dash-empty-center { text-align: center; color: #6b7280; font-size: 0.84rem; padding: 1.15rem 0 0.45rem; }
 
-.calendar-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.9rem;
-  gap: 0.5rem;
-}
-
+.calendar-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; gap: 0.5rem; }
 .nav-btn-group,
-.view-btn-group {
-  display: flex;
-  gap: 0.3rem;
-}
+.view-btn-group { display: flex; gap: 0.3rem; }
 
 .tool-btn {
   background-color: #f3f7f5;
   border: 1px solid #e2ece7;
   border-radius: 7px;
-  padding: 0.28rem 0.65rem;
+  padding: 0.28rem 0.55rem;
   font-size: 0.82rem;
   font-family: inherit;
   cursor: pointer;
   color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.tool-btn:hover {
-  background-color: #e6f4ee;
-  color: #0e6f50;
-  border-color: #b7dcd0;
-}
-
-.today-btn {
-  background-color: #f3f7f5;
-  color: #0e6f50;
-  font-weight: 600;
-  font-size: 0.78rem;
-}
-
-.month-heading {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #1f2937;
-}
+.tool-btn:hover { background-color: #e6f4ee; color: #0e6f50; border-color: #b7dcd0; }
+.today-btn { background-color: #f3f7f5; color: #0e6f50; font-weight: 600; font-size: 0.78rem; padding: 0.28rem 0.7rem; }
+.month-heading { margin: 0; font-size: 1.2rem; font-weight: 700; color: #1f2937; }
 
 .view-btn {
   background-color: #f3f7f5;
@@ -2317,17 +1994,8 @@ const getStatusBadgeClass = (status: string) => {
   color: #4b5563;
 }
 
-.view-btn:hover:not(.active) {
-  background-color: #e6f4ee;
-  color: #0e6f50;
-}
-
-.view-btn.active {
-  background-color: #0e6f50;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 3px 10px rgba(14, 111, 80, 0.24);
-}
+.view-btn:hover:not(.active) { background-color: #e6f4ee; color: #0e6f50; }
+.view-btn.active { background-color: #0e6f50; color: #ffffff; font-weight: 600; box-shadow: 0 3px 10px rgba(14, 111, 80, 0.24); }
 
 .calendar-grid {
   display: grid;
@@ -2360,99 +2028,21 @@ const getStatusBadgeClass = (status: string) => {
   min-width: 0;
 }
 
-.day-cell:hover:not(.empty) {
-  background-color: #f4fbf7;
-}
+.day-cell:hover:not(.empty) { background-color: #f4fbf7; }
+.day-cell.selected { background-color: #e6f4ee; }
+.day-cell.is-real-today { box-shadow: inset 0 2px 0 #147a55; }
 
-.day-cell.selected {
-  background-color: #e6f4ee;
-}
+.day-number-row { display: flex; justify-content: flex-end; align-items: center; gap: 0.3rem; margin-bottom: 0.28rem; }
+.today-tag-mini { font-size: 0.6rem; font-weight: 700; color: #0e6f50; background-color: #d1fae5; padding: 0.05rem 0.35rem; border-radius: 999px; }
+.day-number { font-size: 0.82rem; color: #4b5563; }
+.day-number.active { color: #0e6f50; font-weight: 700; }
+.day-number.today-circle { background-color: #0e6f50; color: #ffffff; font-weight: 700; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 
-.day-cell.is-real-today {
-  box-shadow: inset 0 2px 0 #147a55;
-}
-
-.day-number-row {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.3rem;
-  margin-bottom: 0.28rem;
-}
-
-.today-tag-mini {
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: #0e6f50;
-  background-color: #d1fae5;
-  padding: 0.05rem 0.35rem;
-  border-radius: 999px;
-}
-
-.day-number {
-  font-size: 0.82rem;
-  color: #4b5563;
-}
-
-.day-number.active {
-  color: #0e6f50;
-  font-weight: 700;
-}
-
-.day-number.today-circle {
-  background-color: #0e6f50;
-  color: #ffffff;
-  font-weight: 700;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cell-events {
-  display: flex;
-  flex-direction: column;
-  gap: 0.22rem;
-  min-width: 0;
-}
-
-.event-chip {
-  background-color: #e4f3ec;
-  color: #147a55;
-  border-radius: 6px;
-  padding: 0.24rem 0.42rem;
-  font-size: 0.68rem;
-  line-height: 1.3;
-  min-width: 0;
-  transition: transform 0.18s ease, background-color 0.18s ease;
-}
-
-.event-chip:hover {
-  background-color: #d4ece1;
-  transform: translateY(-1px);
-}
-
-.event-chip-time {
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.event-chip-dest {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.more-events-label {
-  font-size: 0.64rem;
-  color: #147a55;
-  font-weight: 600;
-  padding-left: 0.2rem;
-}
+.cell-events { display: flex; flex-direction: column; gap: 0.22rem; min-width: 0; }
+.event-chip { background-color: #e4f3ec; color: #147a55; border-radius: 6px; padding: 0.24rem 0.42rem; font-size: 0.68rem; line-height: 1.3; min-width: 0; }
+.event-chip-time { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-chip-dest { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more-events-label { font-size: 0.64rem; color: #147a55; font-weight: 600; padding-left: 0.2rem; }
 
 .empty-day-box {
   background-color: #f9fafb;
@@ -2464,65 +2054,46 @@ const getStatusBadgeClass = (status: string) => {
   color: #6b7280;
 }
 
-.booking-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
+.booking-list { display: flex; flex-direction: column; gap: 0.65rem; }
 
 .booking-item-card {
   border: 1px solid #e5e7eb;
   border-left: 4px solid #0e6f50;
   border-radius: 10px;
-  padding: 0.7rem;
+  padding: 0.75rem;
   background-color: #fafdfc;
 }
 
-.booking-item-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.35rem;
-}
+.booking-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
 
 .time-badge {
   font-size: 0.76rem;
   font-weight: 700;
   color: #0f3d2e;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
 }
 
 .booking-dest {
   font-size: 0.82rem;
   font-weight: 600;
   color: #111827;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.22rem;
   line-height: 1.4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
-.route-arrow {
-  color: #0e6f50;
-  font-weight: 700;
-  margin: 0 0.2rem;
-}
-
-.booking-meta {
-  font-size: 0.74rem;
-  color: #4b5563;
-  margin-top: 0.12rem;
-}
+.inline-green-icon { color: #0e6f50; flex-shrink: 0; }
+.route-arrow-icon { color: #0e6f50; flex-shrink: 0; }
+.booking-meta { font-size: 0.74rem; color: #4b5563; margin-top: 0.14rem; }
 
 /* หน้าทะเบียนประวัติการจอง */
-.status-page-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.status-filter-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
+.status-page-wrapper { display: flex; flex-direction: column; gap: 1rem; }
+.status-filter-pills { display: flex; flex-wrap: wrap; gap: 0.55rem; }
 
 .filter-pill-btn {
   background-color: #ffffff;
@@ -2536,113 +2107,25 @@ const getStatusBadgeClass = (status: string) => {
   cursor: pointer;
 }
 
-.filter-pill-btn:hover:not(.active) {
-  border-color: #0e6f50;
-  color: #0e6f50;
-}
+.filter-pill-btn:hover:not(.active) { border-color: #0e6f50; color: #0e6f50; }
+.filter-pill-btn.active { background-color: #0e6f50; color: #ffffff; border-color: #0e6f50; box-shadow: 0 4px 10px rgba(14, 111, 80, 0.22); }
 
-.filter-pill-btn.active {
-  background-color: #0e6f50;
-  color: #ffffff;
-  border-color: #0e6f50;
-  box-shadow: 0 4px 10px rgba(14, 111, 80, 0.22);
-}
+.filter-box-card { background-color: #ffffff; border-radius: 14px; padding: 1.15rem 1.35rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+.filter-inputs-grid { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 1rem; }
+.f-label { display: block; font-size: 0.76rem; font-weight: 600; color: #4b5563; margin-bottom: 0.35rem; }
+.f-input { width: 100%; height: 40px; border: 1px solid #d1d5db; border-radius: 9px; padding: 0 0.85rem; font-size: 0.82rem; font-family: inherit; color: #1f2937; box-sizing: border-box; }
 
-.filter-box-card {
-  background-color: #ffffff;
-  border-radius: 14px;
-  padding: 1.15rem 1.35rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-}
-
-.filter-inputs-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.35fr;
-  gap: 1rem;
-}
-
-.f-label {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #4b5563;
-  margin-bottom: 0.35rem;
-}
-
-.f-input {
-  width: 100%;
-  height: 40px;
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-  padding: 0 0.85rem;
-  font-size: 0.82rem;
-  font-family: inherit;
-  color: #1f2937;
-  box-sizing: border-box;
-}
-
-.status-table-card {
-  background-color: #ffffff;
-  border-radius: 14px;
-  padding: 1.25rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-}
-
-.table-responsive {
-  overflow-x: auto;
-}
-
-.status-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-}
-
-.status-table thead th {
-  background-color: #eef6f2;
-  color: #1f2937;
-  font-weight: 700;
-  padding: 0.85rem 1rem;
-  text-align: left;
-}
-
-.status-table tbody td {
-  padding: 0.9rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  color: #374151;
-}
-
-.bk-id-cell {
-  font-weight: 700;
-  color: #111827;
-  white-space: nowrap;
-}
-
-.route-cell-main {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.origin-tag {
-  color: #4b5563;
-}
-
-.dest-tag {
-  font-weight: 600;
-  color: #111827;
-}
-
-.route-dist-sub {
-  font-size: 0.72rem;
-  color: #147a55;
-  margin-top: 0.15rem;
-}
-
-.text-center {
-  text-align: center !important;
-}
+.status-table-card { background-color: #ffffff; border-radius: 14px; padding: 1.25rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+.table-responsive { overflow-x: auto; }
+.status-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.status-table thead th { background-color: #eef6f2; color: #1f2937; font-weight: 700; padding: 0.85rem 1rem; text-align: left; }
+.status-table tbody td { padding: 0.9rem 1rem; border-bottom: 1px solid #f1f5f9; color: #374151; }
+.bk-id-cell { font-weight: 700; color: #111827; white-space: nowrap; }
+.route-cell-main { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
+.origin-tag { color: #4b5563; }
+.dest-tag { font-weight: 600; color: #111827; }
+.route-dist-sub { font-size: 0.72rem; color: #147a55; margin-top: 0.15rem; }
+.text-center { text-align: center !important; }
 
 .status-badge-pill {
   display: inline-flex;
@@ -2650,48 +2133,20 @@ const getStatusBadgeClass = (status: string) => {
   gap: 0.4rem;
   font-size: 0.74rem;
   font-weight: 700;
-  padding: 0.22rem 0.75rem;
+  padding: 0.24rem 0.78rem;
   border-radius: 999px;
   white-space: nowrap;
 }
 
-.status-badge-pill .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.st-pending {
-  background-color: #fef3c7;
-  color: #b45309;
-}
-.st-pending .dot {
-  background-color: #f59e0b;
-}
-
-.st-approved {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-.st-approved .dot {
-  background-color: #10b981;
-}
-
-.st-rejected {
-  background-color: #f3f4f6;
-  color: #4b5563;
-}
-.st-rejected .dot {
-  background-color: #6b7280;
-}
-
-.st-cancelled {
-  background-color: #fee2e2;
-  color: #b91c1c;
-}
-.st-cancelled .dot {
-  background-color: #ef4444;
-}
+.status-badge-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+.st-pending { background-color: #fef3c7; color: #b45309; }
+.st-pending .dot { background-color: #f59e0b; }
+.st-approved { background-color: #d1fae5; color: #065f46; }
+.st-approved .dot { background-color: #10b981; }
+.st-rejected { background-color: #f3f4f6; color: #4b5563; }
+.st-rejected .dot { background-color: #6b7280; }
+.st-cancelled { background-color: #fee2e2; color: #b91c1c; }
+.st-cancelled .dot { background-color: #ef4444; }
 
 .btn-view-detail {
   background-color: #ffffff;
@@ -2706,13 +2161,11 @@ const getStatusBadgeClass = (status: string) => {
   white-space: nowrap;
 }
 
-.btn-view-detail:hover {
-  background-color: #0e6f50;
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(14, 111, 80, 0.22);
-}
+.btn-view-detail:hover { background-color: #0e6f50; color: #ffffff; }
 
-/* DRAWER */
+/* ==================================================== */
+/* DRAWER รายละเอียดคำขอ (ปรับสัดส่วนตามรูปที่ 3)         */
+/* ==================================================== */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -2725,41 +2178,48 @@ const getStatusBadgeClass = (status: string) => {
 
 .drawer-panel {
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
   height: 100%;
   background-color: #ffffff;
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.14);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 
 .drawer-header {
-  padding: 1.35rem 1.5rem 1rem;
+  padding: 1.6rem 1.85rem 1.25rem;
   border-bottom: 1px solid #eef2f6;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
-.drawer-bk-id {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #6b7280;
+.drawer-header-left { flex: 1; min-width: 0; }
+.drawer-bk-id { font-size: 0.85rem; font-weight: 600; color: #6b7280; }
+.drawer-title { margin: 0.25rem 0 0.65rem; font-size: 1.32rem; font-weight: 700; color: #111827; line-height: 1.35; }
+.drawer-sub-place { font-size: 0.84rem; color: #6b7280; }
+
+.drawer-close-square {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #4b5563;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
-.drawer-title {
-  margin: 0.15rem 0 0.45rem;
-  font-size: 1.25rem;
-  font-weight: 700;
+.drawer-close-square:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
   color: #111827;
-  line-height: 1.35;
-}
-
-.drawer-sub-place {
-  font-size: 0.82rem;
-  color: #6b7280;
 }
 
 .drawer-close-btn {
@@ -2769,232 +2229,163 @@ const getStatusBadgeClass = (status: string) => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  font-size: 1rem;
   cursor: pointer;
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .drawer-body {
-  padding: 1.25rem 1.5rem;
+  padding: 1.45rem 1.85rem;
   flex: 1;
 }
 
 .drawer-date-heading {
-  font-size: 1.05rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: #111827;
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid #eef2f6;
-  margin-bottom: 0.85rem;
+  margin-bottom: 1.15rem;
 }
 
 .detail-spec-table {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.95rem;
 }
 
 .spec-row {
   display: grid;
-  grid-template-columns: 120px 1fr;
-  font-size: 0.84rem;
+  grid-template-columns: 145px 1fr;
+  font-size: 0.92rem;
   align-items: start;
 }
 
-.spec-label {
-  color: #6b7280;
-}
-
-.spec-val {
-  color: #111827;
-  font-weight: 500;
-}
+.spec-label { color: #6b7280; }
+.spec-val { color: #111827; font-weight: 500; }
 
 .passenger-bullets {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
-  color: #4b5563;
+  margin: 0.35rem 0 0;
+  padding-left: 1.15rem;
+  color: #6b7280;
   font-weight: 400;
-  line-height: 1.6;
+  font-size: 0.88rem;
+  line-height: 1.65;
 }
 
 .progress-section {
-  margin-top: 1.4rem;
-  padding-top: 1rem;
-  border-top: 1px solid #eef2f6;
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
 }
 
 .progress-title {
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  color: #111827;
-  margin-bottom: 0.85rem;
+  color: #6b7280;
+  margin-bottom: 1rem;
 }
 
 .timeline-list {
   position: relative;
-  padding-left: 1.35rem;
+  padding-left: 1.65rem;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.35rem;
 }
 
 .timeline-list::before {
   content: '';
   position: absolute;
-  left: 5px;
-  top: 6px;
-  bottom: 12px;
+  left: 6px;
+  top: 8px;
+  bottom: 14px;
   width: 2px;
-  background-color: #d1d5db;
+  background-color: #e2e8f0;
 }
 
-.timeline-item {
-  position: relative;
-}
+.timeline-item { position: relative; }
 
 .tl-dot {
   position: absolute;
-  left: -1.35rem;
-  top: 4px;
-  width: 12px;
-  height: 12px;
+  left: -1.65rem;
+  top: 3px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1.5px #d1d5db;
-}
-
-.tl-dot.green {
-  background-color: #0e6f50;
-  box-shadow: 0 0 0 1.5px #0e6f50;
-}
-
-.tl-dot.red {
-  background-color: #ef4444;
-  box-shadow: 0 0 0 1.5px #ef4444;
-}
-
-.tl-dot.gray {
-  background-color: #cbd5e1;
-}
-
-.tl-step-name {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #111827;
-}
-
-.tl-step-sub {
-  font-size: 0.76rem;
-  color: #6b7280;
-  margin-top: 0.1rem;
-}
-
-.edit-field-group {
-  margin-bottom: 0.85rem;
-}
-
-.edit-row-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.edit-label {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 0.3rem;
-}
-
-.edit-input {
-  width: 100%;
-  height: 40px;
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-  padding: 0 0.8rem;
-  font-size: 0.84rem;
-  font-family: inherit;
+  background-color: #ffffff;
+  border: 3.5px solid #cbd5e1;
   box-sizing: border-box;
 }
 
-.edit-input.readonly {
-  background-color: #f9fafb;
-  color: #6b7280;
-}
+.tl-dot.green { border-color: #0e6f50; }
+.tl-dot.red { border-color: #ef4444; }
+.tl-dot.gray { border-color: #cbd5e1; }
 
-.edit-textarea {
-  width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.8rem;
-  font-family: inherit;
-  line-height: 1.5;
-  box-sizing: border-box;
-  resize: vertical;
-}
+.tl-step-name { font-size: 0.9rem; font-weight: 700; color: #111827; }
+.tl-step-sub { font-size: 0.82rem; color: #6b7280; margin-top: 0.15rem; }
+
+.edit-field-group { margin-bottom: 0.85rem; }
+.edit-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.edit-label { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.3rem; }
+.edit-input { width: 100%; height: 40px; border: 1px solid #d1d5db; border-radius: 9px; padding: 0 0.8rem; font-size: 0.84rem; font-family: inherit; box-sizing: border-box; }
+.edit-input.readonly { background-color: #f9fafb; color: #6b7280; }
+.edit-textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 9px; padding: 0.55rem 0.75rem; font-size: 0.8rem; font-family: inherit; line-height: 1.5; box-sizing: border-box; resize: vertical; }
 
 .drawer-footer-actions {
-  padding: 1rem 1.5rem;
+  padding: 1.15rem 1.85rem;
   border-top: 1px solid #eef2f6;
   display: flex;
   justify-content: flex-end;
-  gap: 0.65rem;
-  background-color: #fafcfb;
+  gap: 0.75rem;
+  background-color: #ffffff;
 }
+
+.drawer-footer-note {
+  padding: 1.15rem 1.85rem;
+  border-top: 1px solid #eef2f6;
+  background-color: #ffffff;
+}
+
+.footer-note-main { font-size: 0.9rem; font-weight: 600; color: #1f2937; }
+.footer-note-sub { font-size: 0.8rem; color: #6b7280; margin-top: 0.18rem; }
 
 .btn-cancel-req {
   background-color: #ffffff;
   color: #374151;
   border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 0.5rem 1.1rem;
-  font-size: 0.82rem;
+  border-radius: 9px;
+  padding: 0.55rem 1.2rem;
+  font-size: 0.84rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
 }
 
-.btn-cancel-req.danger-outline {
-  color: #dc2626;
-  border-color: #fecaca;
-}
-
-.btn-cancel-req.danger-outline:hover {
-  background-color: #fef2f2;
-  border-color: #ef4444;
-}
+.btn-cancel-req.danger-outline { color: #dc2626; border-color: #fecaca; }
+.btn-cancel-req.danger-outline:hover { background-color: #fef2f2; border-color: #ef4444; }
 
 .btn-edit-req,
 .btn-save-edit {
   background-color: #0e6f50;
   color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 0.5rem 1.2rem;
-  font-size: 0.82rem;
+  border-radius: 9px;
+  padding: 0.55rem 1.25rem;
+  font-size: 0.84rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .drawer-fade-enter-active,
-.drawer-fade-leave-active {
-  transition: opacity 0.22s ease;
-}
+.drawer-fade-leave-active { transition: opacity 0.22s ease; }
 .drawer-fade-enter-from,
-.drawer-fade-leave-to {
-  opacity: 0;
-}
+.drawer-fade-leave-to { opacity: 0; }
 
 /* คู่มือ */
-.manual-formal-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+.manual-formal-wrapper { display: flex; flex-direction: column; gap: 1rem; }
 
 .manual-doc-header {
   background-color: #ffffff;
@@ -3010,90 +2401,30 @@ const getStatusBadgeClass = (status: string) => {
 .doc-emblem {
   width: 52px;
   height: 52px;
-  background-color: #e6f4ee;
+  background-color: #dcfce7;
+  color: #0e6f50;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.65rem;
+  flex-shrink: 0;
 }
 
-.doc-ref-tag {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #147a55;
-  background-color: #e6f4ee;
-  padding: 0.15rem 0.65rem;
-  border-radius: 999px;
-  margin-bottom: 0.3rem;
-}
+.doc-ref-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #147a55; background-color: #e6f4ee; padding: 0.15rem 0.65rem; border-radius: 999px; margin-bottom: 0.3rem; }
+.doc-main-title { margin: 0; font-size: 1.2rem; font-weight: 700; color: #0f3d2e; }
+.doc-subtitle { margin: 0.2rem 0 0; font-size: 0.82rem; color: #4b5563; }
 
-.doc-main-title {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #0f3d2e;
-}
-
-.doc-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.82rem;
-  color: #4b5563;
-}
-
-.manual-grid-2col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.manual-section-card {
-  background-color: #ffffff;
-  border-radius: 14px;
-  padding: 1.25rem 1.4rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-}
-
-.sec-title-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding-bottom: 0.7rem;
-  margin-bottom: 0.85rem;
-  border-bottom: 1px solid #eef2f0;
-}
-
-.sec-num {
-  background-color: #0e6f50;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.2rem 0.6rem;
-  border-radius: 6px;
-}
-
-.sec-title-bar h3 {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: #0f3d2e;
-}
-
+.manual-grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.manual-section-card { background-color: #ffffff; border-radius: 14px; padding: 1.25rem 1.4rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+.sec-title-bar { display: flex; align-items: center; gap: 0.6rem; padding-bottom: 0.7rem; margin-bottom: 0.85rem; border-bottom: 1px solid #eef2f0; }
+.sec-num { background-color: #0e6f50; color: #ffffff; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; }
+.sec-title-bar h3 { margin: 0; font-size: 0.96rem; font-weight: 700; color: #0f3d2e; }
 .formal-list,
-.formal-step-list {
-  margin: 0;
-  padding-left: 1.25rem;
-  font-size: 0.82rem;
-  line-height: 1.68;
-  color: #374151;
-}
+.formal-step-list { margin: 0; padding-left: 1.25rem; font-size: 0.82rem; line-height: 1.68; color: #374151; }
 
 @media (max-width: 960px) {
   .calendar-content-grid,
   .filter-inputs-grid,
-  .manual-grid-2col {
-    grid-template-columns: 1fr;
-  }
+  .manual-grid-2col { grid-template-columns: 1fr; }
 }
 </style>

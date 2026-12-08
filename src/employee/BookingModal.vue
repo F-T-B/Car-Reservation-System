@@ -2,6 +2,27 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import {
+  Car,
+  User,
+  Route,
+  Calendar,
+  Clock,
+  ChevronDown,
+  MapPin,
+  Users,
+  Send,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  MapPinned,
+  Search,
+  Loader2,
+  Crosshair,
+  MousePointerClick,
+  ArrowRight,
+  Check
+} from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { useCalendarStore, getLocalIsoDate } from '../stores/calendar'
 
@@ -293,9 +314,9 @@ const initInteractiveMap = async () => {
 
   const destIcon = L.divIcon({
     className: 'custom-dest-pin',
-    html: `<div style="font-size:28px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.35));transform:translate(-4px,-24px);">📍</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [10, 4]
+    html: `<div style="width:28px;height:28px;background:#0e6f50;border:3px solid #ffffff;border-radius:50% 50% 50% 0;transform:rotate(-45deg) translate(2px,-18px);box-shadow:0 4px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;background:#ffffff;border-radius:50%;"></div></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 24]
   })
 
   originMarker = L.marker([originCoords.value.lat, originCoords.value.lng], { icon: originIcon })
@@ -475,7 +496,9 @@ const handleSubmit = () => {
     <section class="hero-banner">
       <div class="hero-inner">
         <div class="hero-left">
-          <div class="car-badge">🚘</div>
+          <div class="car-badge">
+            <Car :size="26" :stroke-width="1.8" />
+          </div>
           <div>
             <h1 class="hero-title">จองรถยนต์ส่วนกลาง</h1>
             <p class="hero-sub">ระบุข้อมูลการเดินทางและผู้ร่วมเดินทางเพื่อส่งคำขอจองรถ</p>
@@ -483,7 +506,9 @@ const handleSubmit = () => {
         </div>
 
         <div class="user-pill">
-          <span class="user-icon">👤</span>
+          <span class="user-badge-circle">
+            <User :size="15" :stroke-width="2" />
+          </span>
           <span>{{ currentUserName }}</span>
         </div>
       </div>
@@ -492,7 +517,9 @@ const handleSubmit = () => {
     <form class="form-container" @submit.prevent="handleSubmit">
       <section class="white-card">
         <div class="card-heading">
-          <span class="heading-icon">⇄</span>
+          <span class="heading-icon">
+            <Route :size="17" :stroke-width="2" />
+          </span>
           <span>ข้อมูลการเดินทาง</span>
         </div>
 
@@ -506,7 +533,8 @@ const handleSubmit = () => {
               class="picker-trigger gov-btn"
               @click.stop="showCalendarPopup = true"
             >
-              <span>📅 {{ calendarStore.formatThaiShortDate(travelDate) }}</span>
+              <Calendar :size="16" :stroke-width="2" class="trigger-icon-green" />
+              <span>{{ calendarStore.formatThaiShortDate(travelDate) }}</span>
             </button>
           </div>
 
@@ -518,8 +546,16 @@ const handleSubmit = () => {
               :class="{ 'err-border': !conflictCheck.valid }"
               @click="activeTimeDropdown = activeTimeDropdown === 'start' ? null : 'start'"
             >
-              <span>🕒 {{ startTime }}</span>
-              <span class="chevron" :class="{ rotated: activeTimeDropdown === 'start' }">⌄</span>
+              <span class="icon-text-inline">
+                <Clock :size="16" :stroke-width="2" class="trigger-icon-green" />
+                <span>{{ startTime }}</span>
+              </span>
+              <ChevronDown
+                :size="15"
+                :stroke-width="2"
+                class="chevron"
+                :class="{ rotated: activeTimeDropdown === 'start' }"
+              />
             </button>
 
             <Transition name="dropdown-pop">
@@ -538,7 +574,7 @@ const handleSubmit = () => {
                 </div>
                 <div class="time-dropdown-footer" @click="activeTimeDropdown = null">
                   <span>เลื่อนเพื่อดูเวลาอื่น</span>
-                  <span>✕</span>
+                  <X :size="13" :stroke-width="2.2" />
                 </div>
               </div>
             </Transition>
@@ -552,8 +588,16 @@ const handleSubmit = () => {
               :class="{ 'err-border': !conflictCheck.valid }"
               @click="activeTimeDropdown = activeTimeDropdown === 'end' ? null : 'end'"
             >
-              <span>🕒 {{ endTime }}</span>
-              <span class="chevron" :class="{ rotated: activeTimeDropdown === 'end' }">⌄</span>
+              <span class="icon-text-inline">
+                <Clock :size="16" :stroke-width="2" class="trigger-icon-green" />
+                <span>{{ endTime }}</span>
+              </span>
+              <ChevronDown
+                :size="15"
+                :stroke-width="2"
+                class="chevron"
+                :class="{ rotated: activeTimeDropdown === 'end' }"
+              />
             </button>
 
             <Transition name="dropdown-pop">
@@ -572,7 +616,7 @@ const handleSubmit = () => {
                 </div>
                 <div class="time-dropdown-footer" @click="activeTimeDropdown = null">
                   <span>เลื่อนเพื่อดูเวลาอื่น</span>
-                  <span>✕</span>
+                  <X :size="13" :stroke-width="2.2" />
                 </div>
               </div>
             </Transition>
@@ -597,8 +641,9 @@ const handleSubmit = () => {
               class="picker-trigger gov-btn"
               @click="openMapPicker"
             >
+              <MapPin :size="16" :stroke-width="2" class="trigger-icon-green" />
               <span class="truncate-text" :class="{ placeholder: !destination }">
-                📍 {{ destination || 'แตะเพื่อเลือกบนแผนที่...' }}
+                {{ destination || 'แตะเพื่อเลือกบนแผนที่...' }}
               </span>
             </button>
           </div>
@@ -606,7 +651,8 @@ const handleSubmit = () => {
           <div>
             <label class="field-label">ระยะทาง</label>
             <div class="distance-pill-box">
-              <span>⇄ {{ distance || 'รอเลือกปลายทาง' }}</span>
+              <Route :size="15" :stroke-width="2" />
+              <span>{{ distance || 'รอเลือกปลายทาง' }}</span>
             </div>
           </div>
         </div>
@@ -624,7 +670,9 @@ const handleSubmit = () => {
 
       <section class="white-card">
         <div class="card-heading">
-          <span class="heading-icon">👥</span>
+          <span class="heading-icon">
+            <Users :size="17" :stroke-width="2" />
+          </span>
           <span>ผู้ร่วมเดินทาง</span>
         </div>
 
@@ -640,7 +688,8 @@ const handleSubmit = () => {
           <div>
             <label class="field-label">รายชื่อผู้ร่วมเดินทาง</label>
             <div v-if="passengerCount === 0" class="passenger-empty-box">
-              <span>👥 เลือกจำนวนเพื่อแสดงช่องกรอกชื่อผู้ร่วมเดินทาง</span>
+              <Users :size="16" :stroke-width="2" class="trigger-icon-green" />
+              <span>เลือกจำนวนเพื่อแสดงช่องกรอกชื่อผู้ร่วมเดินทาง</span>
             </div>
             <div v-else class="passenger-inputs-grid">
               <input
@@ -661,7 +710,8 @@ const handleSubmit = () => {
           ยกเลิก
         </button>
         <button type="submit" class="btn-submit gov-btn">
-          ➤ ส่งคำขอจอง
+          <Send :size="15" :stroke-width="2.2" />
+          <span>ส่งคำขอจอง</span>
         </button>
       </div>
     </form>
@@ -672,10 +722,14 @@ const handleSubmit = () => {
         <div class="calendar-popup-card popup-elevated">
           <div class="cal-pop-top">
             <div class="pop-header-badge">
-              <span class="heading-icon">📅</span>
+              <span class="heading-icon">
+                <Calendar :size="16" :stroke-width="2" />
+              </span>
               <h3>ปฏิทินการขอใช้รถยนต์</h3>
             </div>
-            <button type="button" class="close-x gov-btn" @click="showCalendarPopup = false">✕</button>
+            <button type="button" class="close-x gov-btn" @click="showCalendarPopup = false">
+              <X :size="15" :stroke-width="2.2" />
+            </button>
           </div>
 
           <div class="cal-pop-nav">
@@ -685,14 +739,14 @@ const handleSubmit = () => {
                 class="sq-btn gov-btn"
                 @click="popupMonth === 0 ? ((popupMonth = 11), popupYear--) : popupMonth--"
               >
-                ‹
+                <ChevronLeft :size="15" :stroke-width="2.2" />
               </button>
               <button
                 type="button"
                 class="sq-btn gov-btn"
                 @click="popupMonth === 11 ? ((popupMonth = 0), popupYear++) : popupMonth++"
               >
-                ›
+                <ChevronRight :size="15" :stroke-width="2.2" />
               </button>
               <button
                 type="button"
@@ -771,19 +825,26 @@ const handleSubmit = () => {
         <div class="map-modal-card popup-elevated">
           <div class="cal-pop-top">
             <div class="pop-header-badge">
-              <span class="heading-icon">🗺️</span>
+              <span class="heading-icon">
+                <MapPinned :size="17" :stroke-width="2" />
+              </span>
               <div>
                 <h3>ปักหมุดสถานที่ปลายทางและคำนวณระยะทาง</h3>
-                <span class="gps-status-sub">🔵 {{ gpsStatusText }}</span>
+                <span class="gps-status-sub">
+                  <span class="gps-blue-dot"></span>
+                  <span>{{ gpsStatusText }}</span>
+                </span>
               </div>
             </div>
-            <button type="button" class="close-x gov-btn" @click="showMapModal = false">✕</button>
+            <button type="button" class="close-x gov-btn" @click="showMapModal = false">
+              <X :size="15" :stroke-width="2.2" />
+            </button>
           </div>
 
           <div class="map-search-bar" @click.stop>
             <div class="autocomplete-box">
               <div class="search-input-inner">
-                <span class="search-glass-icon">🔍</span>
+                <Search :size="16" :stroke-width="2.2" class="search-glass-icon" />
                 <input
                   v-model="mapSearchQuery"
                   type="text"
@@ -792,14 +853,14 @@ const handleSubmit = () => {
                   @input="handleSearchInput"
                   @keydown.enter.prevent="fetchPlaceSuggestions(true)"
                 />
-                <span v-if="isSearchingPlace" class="search-spinner">⏳</span>
+                <Loader2 v-if="isSearchingPlace" :size="16" class="search-spinner spin-icon" />
                 <button
                   v-else-if="mapSearchQuery"
                   type="button"
                   class="clear-search-btn gov-btn"
                   @click="clearMapSearch"
                 >
-                  ✕
+                  <X :size="13" :stroke-width="2.2" />
                 </button>
               </div>
 
@@ -821,7 +882,7 @@ const handleSubmit = () => {
                     @click="chooseMapPlace(p)"
                   >
                     <div class="sug-left">
-                      <span class="sug-pin">📍</span>
+                      <MapPin :size="16" :stroke-width="2" class="sug-pin" />
                       <div class="sug-texts">
                         <div class="sug-title">{{ p.name }}</div>
                         <div v-if="p.subLabel" class="sug-sub">{{ p.subLabel }}</div>
@@ -850,25 +911,28 @@ const handleSubmit = () => {
               :disabled="isLocatingGps"
               @click="detectCurrentLocation(true)"
             >
-              🎯 ตำแหน่งปัจจุบัน
+              <Crosshair :size="15" :stroke-width="2.1" />
+              <span>ตำแหน่งปัจจุบัน</span>
             </button>
           </div>
 
           <div class="map-frame-wrap">
             <div ref="mapContainerRef" class="leaflet-map-canvas"></div>
             <div class="map-hint-badge">
-              🖱️ หมุนลูกกลิ้งเพื่อซูม • กดค้างเพื่อลากแผนที่ • คลิกเพื่อปักหมุด
+              <MousePointerClick :size="13" :stroke-width="2" />
+              <span>หมุนลูกกลิ้งเพื่อซูม • กดค้างเพื่อลากแผนที่ • คลิกเพื่อปักหมุด</span>
             </div>
           </div>
 
           <div class="map-modal-footer">
             <div
               class="calc-preview"
-              :title="`${originPlace} ➔ ${mapSearchQuery.trim() || 'ยังไม่ได้เลือกปลายทาง'}`"
+              :title="`${originPlace} → ${mapSearchQuery.trim() || 'ยังไม่ได้เลือกปลายทาง'}`"
             >
               <span class="route-prefix">เส้นทาง:</span>
               <span class="route-text-ellipsis">
-                <strong>{{ originPlace }}</strong> ➔
+                <strong>{{ originPlace }}</strong>
+                <ArrowRight :size="12" :stroke-width="2.4" class="inline-arrow-green" />
                 <strong>{{ mapSearchQuery.trim() || '...' }}</strong>
               </span>
               <span v-if="mapSearchQuery.trim()" class="route-km-chip">
@@ -886,7 +950,8 @@ const handleSubmit = () => {
                 :disabled="!mapSearchQuery.trim()"
                 @click="confirmMapLocation"
               >
-                ✓ ยืนยันตำแหน่งและระยะทาง
+                <Check :size="15" :stroke-width="2.4" />
+                <span>ยืนยันตำแหน่งและระยะทาง</span>
               </button>
             </div>
           </div>
@@ -908,14 +973,8 @@ const handleSubmit = () => {
   will-change: transform;
 }
 
-.gov-btn:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-}
-
-.gov-btn:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.975);
-  transition-duration: 0.1s;
-}
+.gov-btn:hover:not(:disabled) { transform: translateY(-1.5px); }
+.gov-btn:active:not(:disabled) { transform: translateY(0.5px) scale(0.975); transition-duration: 0.1s; }
 
 .booking-screen {
   height: calc(100vh - 44px);
@@ -940,48 +999,45 @@ const handleSubmit = () => {
   align-items: center;
 }
 
-.hero-left {
-  display: flex;
-  align-items: center;
-  gap: 0.95rem;
-}
+.hero-left { display: flex; align-items: center; gap: 0.95rem; }
 
 .car-badge {
   width: 48px;
   height: 48px;
   background-color: #ffffff;
+  color: #0e6f50;
   border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.45rem;
   box-shadow: 0 4px 12px rgba(15, 61, 46, 0.08);
 }
 
-.hero-title {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: #0f3d2e;
-}
-
-.hero-sub {
-  margin: 0.15rem 0 0;
-  font-size: 0.82rem;
-  color: #4b6b5e;
-}
+.hero-title { margin: 0; font-size: 1.45rem; font-weight: 700; color: #0f3d2e; }
+.hero-sub { margin: 0.15rem 0 0; font-size: 0.82rem; color: #4b6b5e; }
 
 .user-pill {
   background-color: #ffffff;
-  padding: 0.45rem 1.05rem;
+  padding: 0.38rem 0.95rem 0.38rem 0.45rem;
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 600;
   color: #1f2937;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   box-shadow: 0 4px 12px rgba(15, 61, 46, 0.06);
+}
+
+.user-badge-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #dcfce7;
+  color: #0e6f50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .form-container {
@@ -1005,63 +1061,29 @@ const handleSubmit = () => {
   border: 1px solid rgba(209, 227, 219, 0.55);
 }
 
-.card-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #0f3d2e;
-  margin-bottom: 0.7rem;
-}
+.card-heading { display: flex; align-items: center; gap: 0.55rem; font-size: 1rem; font-weight: 700; color: #0f3d2e; margin-bottom: 0.7rem; }
 
 .heading-icon {
-  background-color: #e6f4ee;
-  color: #147a55;
-  width: 28px;
-  height: 28px;
+  background-color: #dcfce7;
+  color: #0e6f50;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
-.row-3-col {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr 1fr;
-  gap: 0.85rem;
-  margin-bottom: 0.7rem;
-}
+.trigger-icon-green { color: #0e6f50; flex-shrink: 0; }
+.icon-text-inline { display: inline-flex; align-items: center; gap: 0.45rem; }
 
-.row-route-3col {
-  display: grid;
-  grid-template-columns: 1.15fr 1.15fr 0.7fr;
-  gap: 0.85rem;
-  margin-bottom: 0.7rem;
-}
+.row-3-col { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 0.85rem; margin-bottom: 0.7rem; }
+.row-route-3col { display: grid; grid-template-columns: 1.15fr 1.15fr 0.7fr; gap: 0.85rem; margin-bottom: 0.7rem; }
+.row-1-col { margin-bottom: 0; }
 
-.row-1-col {
-  margin-bottom: 0;
-}
-
-.field-label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #1f2937;
-  margin-bottom: 0.3rem;
-}
-
-.badge-green {
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-size: 0.65rem;
-  padding: 0.06rem 0.5rem;
-  border-radius: 999px;
-}
+.field-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; font-weight: 600; color: #1f2937; margin-bottom: 0.3rem; }
+.badge-green { background-color: #e6f4ee; color: #147a55; font-size: 0.65rem; padding: 0.06rem 0.5rem; border-radius: 999px; }
 
 .picker-trigger,
 .native-select {
@@ -1076,46 +1098,19 @@ const handleSubmit = () => {
   color: #1f2937;
   display: flex;
   align-items: center;
+  gap: 0.45rem;
   cursor: pointer;
   text-align: left;
 }
 
-.truncate-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.picker-trigger.between {
-  justify-content: space-between;
-}
-
+.truncate-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-trigger.between { justify-content: space-between; }
 .picker-trigger:hover,
-.native-select:hover {
-  border-color: #147a55;
-  background-color: #fafdfc;
-  box-shadow: 0 4px 12px rgba(20, 122, 85, 0.08);
-}
-
-.err-border {
-  border-color: #ef4444 !important;
-  background-color: #fef2f2;
-}
-
-.placeholder {
-  color: #9ca3af;
-}
-
-.chevron {
-  color: #6b7280;
-  font-size: 0.9rem;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.chevron.rotated {
-  transform: rotate(180deg);
-  color: #147a55;
-}
+.native-select:hover { border-color: #147a55; background-color: #fafdfc; box-shadow: 0 4px 12px rgba(20, 122, 85, 0.08); }
+.err-border { border-color: #ef4444 !important; background-color: #fef2f2; }
+.placeholder { color: #9ca3af; }
+.chevron { color: #6b7280; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.chevron.rotated { transform: rotate(180deg); color: #147a55; }
 
 .distance-pill-box {
   height: 39px;
@@ -1124,6 +1119,7 @@ const handleSubmit = () => {
   padding: 0 0.85rem;
   display: flex;
   align-items: center;
+  gap: 0.4rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: #147a55;
@@ -1139,26 +1135,12 @@ const handleSubmit = () => {
   font-size: 0.8rem;
   font-family: inherit;
   box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.text-input:focus {
-  outline: none;
-  border-color: #147a55;
-  box-shadow: 0 0 0 3px rgba(20, 122, 85, 0.12);
-}
+.text-input:focus { outline: none; border-color: #147a55; box-shadow: 0 0 0 3px rgba(20, 122, 85, 0.12); }
+.text-input.small-h { height: 36px; font-size: 0.78rem; }
 
-.text-input.small-h {
-  height: 36px;
-  font-size: 0.78rem;
-}
-
-.passenger-row {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  gap: 0.85rem;
-  align-items: start;
-}
+.passenger-row { display: grid; grid-template-columns: 230px 1fr; gap: 0.85rem; align-items: start; }
 
 .passenger-empty-box {
   height: 39px;
@@ -1167,24 +1149,13 @@ const handleSubmit = () => {
   padding: 0 0.95rem;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   font-size: 0.78rem;
   color: #4b6b5e;
 }
 
-.passenger-inputs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 0.45rem;
-  max-height: 78px;
-  overflow-y: auto;
-}
-
-.bottom-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.1rem;
-}
+.passenger-inputs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.45rem; max-height: 78px; overflow-y: auto; }
+.bottom-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.1rem; }
 
 .btn-cancel {
   background-color: #ffffff;
@@ -1199,11 +1170,6 @@ const handleSubmit = () => {
   cursor: pointer;
 }
 
-.btn-cancel:hover {
-  background-color: #f3f4f6;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
-}
-
 .btn-submit {
   background: linear-gradient(135deg, #147a55 0%, #0d5c41 100%);
   color: #ffffff;
@@ -1215,22 +1181,14 @@ const handleSubmit = () => {
   font-family: inherit;
   white-space: nowrap;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   box-shadow: 0 4px 12px rgba(14, 111, 80, 0.25);
 }
 
-.btn-submit:hover:not(:disabled) {
-  box-shadow: 0 8px 18px rgba(14, 111, 80, 0.34);
-}
-
-.btn-submit:disabled {
-  background: #9ca3af;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-.relative-wrap {
-  position: relative;
-}
+.btn-submit:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; }
+.relative-wrap { position: relative; }
 
 .time-dropdown-panel {
   position: absolute;
@@ -1243,36 +1201,12 @@ const handleSubmit = () => {
   box-shadow: 0 16px 32px -8px rgba(15, 61, 46, 0.18);
   z-index: 60;
   overflow: hidden;
-  transform-origin: top center;
 }
 
-.time-scroll-area {
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 0.35rem;
-  display: flex;
-  flex-direction: column;
-}
-
-.time-option-btn {
-  background: transparent;
-  border: none;
-  text-align: left;
-  padding: 0.38rem 0.65rem;
-  font-size: 0.78rem;
-  font-family: inherit;
-  color: #374151;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-}
-
+.time-scroll-area { max-height: 220px; overflow-y: auto; padding: 0.35rem; display: flex; flex-direction: column; }
+.time-option-btn { background: transparent; border: none; text-align: left; padding: 0.38rem 0.65rem; font-size: 0.78rem; font-family: inherit; color: #374151; border-radius: 7px; cursor: pointer; }
 .time-option-btn:hover,
-.time-option-btn.selected {
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-weight: 700;
-}
+.time-option-btn.selected { background-color: #e6f4ee; color: #147a55; font-weight: 700; }
 
 .time-dropdown-footer {
   background-color: #e6f4ee;
@@ -1291,7 +1225,6 @@ const handleSubmit = () => {
   inset: 0;
   background-color: rgba(11, 38, 29, 0.48);
   backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1299,246 +1232,89 @@ const handleSubmit = () => {
   padding: 1rem;
 }
 
-.popup-elevated {
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    0 28px 56px -12px rgba(10, 42, 31, 0.34),
-    0 12px 24px -8px rgba(10, 42, 31, 0.16);
-}
-
-.pop-header-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
+.popup-elevated { border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 28px 56px -12px rgba(10, 42, 31, 0.34); }
+.pop-header-badge { display: flex; align-items: center; gap: 0.6rem; }
 
 .gps-status-sub {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
   font-size: 0.72rem;
   color: #2563eb;
   font-weight: 600;
-  margin-top: 0.1rem;
+  margin-top: 0.12rem;
 }
 
-.modal-3d-enter-active {
-  transition: opacity 0.24s ease;
-}
-.modal-3d-leave-active {
-  transition: opacity 0.18s ease;
-}
+.gps-blue-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #2563eb; display: inline-block; }
+
+.modal-3d-enter-active { transition: opacity 0.24s ease; }
+.modal-3d-leave-active { transition: opacity 0.18s ease; }
 .modal-3d-enter-from,
-.modal-3d-leave-to {
-  opacity: 0;
-}
-
-.modal-3d-enter-active .popup-elevated {
-  animation: modal-spring-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.modal-3d-leave-active .popup-elevated {
-  animation: modal-spring-out 0.18s ease forwards;
-}
+.modal-3d-leave-to { opacity: 0; }
+.modal-3d-enter-active .popup-elevated { animation: modal-spring-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 @keyframes modal-spring-in {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes modal-spring-out {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-}
-
-.dropdown-pop-enter-active {
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.dropdown-pop-leave-active {
-  transition: all 0.14s ease;
-}
+.dropdown-pop-enter-active { transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.dropdown-pop-leave-active { transition: all 0.14s ease; }
 .dropdown-pop-enter-from,
-.dropdown-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-6px) scale(0.98);
-}
+.dropdown-pop-leave-to { opacity: 0; transform: translateY(-6px) scale(0.98); }
 
-.calendar-popup-card {
-  background-color: #ffffff;
-  width: 100%;
-  max-width: 720px;
-  border-radius: 18px;
-  padding: 1.2rem 1.4rem;
-}
-
-.cal-pop-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.85rem;
-}
-
-.cal-pop-top h3 {
-  margin: 0;
-  font-size: 0.98rem;
-  color: #0f3d2e;
-}
+.calendar-popup-card { background-color: #ffffff; width: 100%; max-width: 720px; border-radius: 18px; padding: 1.2rem 1.4rem; }
+.cal-pop-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+.cal-pop-top h3 { margin: 0; font-size: 0.98rem; color: #0f3d2e; }
 
 .close-x {
   background-color: #e6f4ee;
   border: none;
   color: #147a55;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
   cursor: pointer;
-  font-weight: 700;
-}
-
-.close-x:hover {
-  background-color: #147a55;
-  color: #ffffff;
-}
-
-.cal-pop-nav {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
-  margin-bottom: 0.75rem;
+  justify-content: center;
 }
 
+.close-x:hover { background-color: #147a55; color: #ffffff; }
+.cal-pop-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
 .nav-btns,
-.mode-btns {
-  display: flex;
-  gap: 0.3rem;
-}
+.mode-btns { display: flex; gap: 0.3rem; }
 
 .sq-btn {
   background-color: #f3f4f6;
   border: 1px solid #e5e7eb;
   border-radius: 7px;
-  padding: 0.25rem 0.6rem;
+  padding: 0.25rem 0.55rem;
   font-size: 0.78rem;
   font-family: inherit;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.sq-btn.green-tint {
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-weight: 600;
-}
+.sq-btn.green-tint { background-color: #e6f4ee; color: #147a55; font-weight: 600; padding: 0.25rem 0.7rem; }
+.pop-month-title { font-size: 1rem; font-weight: 700; color: #111827; }
+.m-btn { background-color: #f3f4f6; border: none; border-radius: 7px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-family: inherit; cursor: pointer; }
+.m-btn.active { background-color: #0e6f50; color: #ffffff; font-weight: 600; }
 
-.pop-month-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #111827;
-}
+.pop-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid #e5e7eb; border-left: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+.pop-w-head { background-color: #eef7f3; color: #147a55; font-size: 0.74rem; font-weight: 700; text-align: center; padding: 0.45rem 0; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+.pop-d-cell { min-height: 68px; padding: 0.3rem; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
+.pop-d-cell:hover:not(.empty) { background-color: #eef7f3; }
+.pop-d-cell.selected { background-color: #dcf2e8; box-shadow: inset 0 0 0 2px #147a55; }
+.pop-d-cell.is-today .pop-d-num { color: #0e6f50; font-weight: 800; text-decoration: underline; }
+.pop-d-num { text-align: right; font-size: 0.74rem; color: #4b5563; margin-bottom: 0.2rem; }
+.pop-ev-chip { background-color: #e6f4ee; color: #147a55; font-size: 0.6rem; padding: 2px 4px; border-radius: 4px; line-height: 1.2; }
 
-.m-btn {
-  background-color: #f3f4f6;
-  border: none;
-  border-radius: 7px;
-  padding: 0.25rem 0.65rem;
-  font-size: 0.75rem;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.m-btn.active {
-  background-color: #0e6f50;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.pop-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid #e5e7eb;
-  border-left: 1px solid #e5e7eb;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.pop-w-head {
-  background-color: #eef7f3;
-  color: #147a55;
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-align: center;
-  padding: 0.45rem 0;
-  border-right: 1px solid #e5e7eb;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.pop-d-cell {
-  min-height: 68px;
-  padding: 0.3rem;
-  border-right: 1px solid #e5e7eb;
-  border-bottom: 1px solid #e5e7eb;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.pop-d-cell:hover:not(.empty) {
-  background-color: #eef7f3;
-}
-
-.pop-d-cell.selected {
-  background-color: #dcf2e8;
-  box-shadow: inset 0 0 0 2px #147a55;
-}
-
-.pop-d-cell.is-today .pop-d-num {
-  color: #0e6f50;
-  font-weight: 800;
-  text-decoration: underline;
-}
-
-.pop-d-num {
-  text-align: right;
-  font-size: 0.74rem;
-  color: #4b5563;
-  margin-bottom: 0.2rem;
-}
-
-.pop-ev-chip {
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-size: 0.6rem;
-  padding: 2px 4px;
-  border-radius: 4px;
-  line-height: 1.2;
-}
-
-.map-modal-card {
-  background-color: #ffffff;
-  width: 100%;
-  max-width: 750px;
-  border-radius: 18px;
-  padding: 1.2rem 1.4rem;
-}
-
-.map-search-bar {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  align-items: stretch;
-}
-
-.autocomplete-box {
-  position: relative;
-  flex: 1;
-}
+.map-modal-card { background-color: #ffffff; width: 100%; max-width: 750px; border-radius: 18px; padding: 1.2rem 1.4rem; }
+.map-search-bar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; align-items: stretch; }
+.autocomplete-box { position: relative; flex: 1; }
 
 .search-input-inner {
   display: flex;
@@ -1551,36 +1327,12 @@ const handleSubmit = () => {
   box-shadow: 0 2px 8px rgba(20, 122, 85, 0.08);
 }
 
-.search-glass-icon {
-  font-size: 0.85rem;
-  margin-right: 0.5rem;
-  color: #147a55;
-}
-
-.search-google-input {
-  flex: 1;
-  border: none;
-  outline: none;
-  font-size: 0.84rem;
-  font-family: inherit;
-  color: #111827;
-  background: transparent;
-}
-
-.clear-search-btn {
-  background: #f3f4f6;
-  border: none;
-  color: #6b7280;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.search-spinner {
-  font-size: 0.85rem;
-}
+.search-glass-icon { margin-right: 0.5rem; color: #147a55; flex-shrink: 0; }
+.search-google-input { flex: 1; border: none; outline: none; font-size: 0.84rem; font-family: inherit; color: #111827; background: transparent; }
+.clear-search-btn { background: #f3f4f6; border: none; color: #6b7280; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.search-spinner { color: #0e6f50; }
+.spin-icon { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .google-suggestions-dropdown {
   position: absolute;
@@ -1610,70 +1362,18 @@ const handleSubmit = () => {
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.14s ease;
 }
 
 .suggestion-row-item:hover,
-.suggestion-row-item.active {
-  background-color: #eef7f3;
-}
+.suggestion-row-item.active { background-color: #eef7f3; }
+.sug-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.sug-pin { color: #0e6f50; flex-shrink: 0; }
+.sug-texts { min-width: 0; }
+.sug-title { font-size: 0.82rem; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-sub { font-size: 0.71rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-dist { font-size: 0.74rem; font-weight: 700; color: #147a55; background-color: #e6f4ee; padding: 0.18rem 0.55rem; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
 
-.sug-left {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-
-.sug-pin {
-  font-size: 0.95rem;
-  flex-shrink: 0;
-}
-
-.sug-texts {
-  min-width: 0;
-}
-
-.sug-title {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sug-sub {
-  font-size: 0.71rem;
-  color: #6b7280;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sug-dist {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #147a55;
-  background-color: #e6f4ee;
-  padding: 0.18rem 0.55rem;
-  border-radius: 999px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.search-place-btn {
-  background-color: #0e6f50;
-  color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  padding: 0 1rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-family: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
+.search-place-btn { background-color: #0e6f50; color: #ffffff; border: none; border-radius: 10px; padding: 0 1rem; font-size: 0.78rem; font-weight: 600; font-family: inherit; white-space: nowrap; cursor: pointer; }
 
 .gps-locate-btn {
   background-color: #eff6ff;
@@ -1686,95 +1386,36 @@ const handleSubmit = () => {
   font-family: inherit;
   white-space: nowrap;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.map-frame-wrap {
-  position: relative;
-  width: 100%;
-  height: 295px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid #d1d5db;
-  margin-bottom: 0.85rem;
-}
-
-.leaflet-map-canvas {
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
+.map-frame-wrap { position: relative; width: 100%; height: 295px; border-radius: 12px; overflow: hidden; border: 1px solid #d1d5db; margin-bottom: 0.85rem; }
+.leaflet-map-canvas { width: 100%; height: 100%; z-index: 1; }
 
 .map-hint-badge {
   position: absolute;
   bottom: 10px;
   left: 10px;
-  background-color: rgba(15, 61, 46, 0.85);
+  background-color: rgba(15, 61, 46, 0.88);
   color: #ffffff;
   font-size: 0.68rem;
-  padding: 0.25rem 0.65rem;
+  padding: 0.28rem 0.7rem;
   border-radius: 999px;
   z-index: 500;
   pointer-events: none;
-}
-
-.map-modal-footer {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 1rem;
+  gap: 0.38rem;
 }
 
-.calc-preview {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.78rem;
-  color: #374151;
-}
-
-.route-prefix {
-  flex-shrink: 0;
-  color: #6b7280;
-}
-
-.route-text-ellipsis {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.route-text-ellipsis strong {
-  color: #147a55;
-}
-
-.route-km-chip {
-  flex-shrink: 0;
-  background-color: #e6f4ee;
-  color: #147a55;
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 0.16rem 0.6rem;
-  border-radius: 999px;
-}
-
-.map-btns {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 0.5rem;
-}
-
-@media (max-width: 640px) {
-  .map-modal-footer {
-    flex-wrap: wrap;
-  }
-  .map-btns {
-    width: 100%;
-    justify-content: flex-end;
-  }
-}
+.map-modal-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 1rem; }
+.calc-preview { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: #374151; }
+.route-prefix { flex-shrink: 0; color: #6b7280; }
+.route-text-ellipsis { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 0.3rem; }
+.route-text-ellipsis strong { color: #147a55; }
+.inline-arrow-green { color: #0e6f50; flex-shrink: 0; }
+.route-km-chip { flex-shrink: 0; background-color: #e6f4ee; color: #147a55; font-size: 0.74rem; font-weight: 700; padding: 0.16rem 0.6rem; border-radius: 999px; }
+.map-btns { display: flex; align-items: center; flex-shrink: 0; gap: 0.5rem; }
 </style>

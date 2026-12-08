@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { Paperclip, Trash2, CheckCircle2, Save } from 'lucide-vue-next'
 import { useStaffFleetStore } from '../stores/staffFleet'
 
 const staffStore = useStaffFleetStore()
@@ -112,7 +113,8 @@ const saveTripAndExpenseRecord = () => {
   <div>
     <div class="white-sheet-card">
       <div v-if="staffStore.unrecordedTripOptions.length === 0" class="empty-state-box">
-        ✓ บันทึกข้อมูลการเดินทางครบทุกรายการแล้ว (ไม่มีรายการค้างบันทึก)
+        <CheckCircle2 :size="18" :stroke-width="2" style="color: #0e6f50" />
+        <span>บันทึกข้อมูลการเดินทางครบทุกรายการแล้ว (ไม่มีรายการค้างบันทึก)</span>
       </div>
 
       <div v-else class="trip-form-grid">
@@ -161,7 +163,8 @@ const saveTripAndExpenseRecord = () => {
             <input ref="receiptInputRef" type="file" accept="image/*" style="display:none" @change="handleReceiptFileUpload" />
             <div v-if="!tripRecordForm.receiptFileName" style="display:flex;align-items:center;gap:0.85rem">
               <button type="button" class="btn-outline-green gov-btn" @click="receiptInputRef?.click()">
-                📎 เลือกรูปใบเสร็จ / บิลค่าน้ำมัน
+                <Paperclip :size="15" :stroke-width="2" />
+                <span>เลือกรูปใบเสร็จ / บิลค่าน้ำมัน</span>
               </button>
               <span style="font-size:0.78rem;color:#6b7280">กรุณาถ่ายภาพหรืออัปโหลดสลิปใบเสร็จเพื่อประกอบการเบิกจ่าย</span>
             </div>
@@ -171,7 +174,10 @@ const saveTripAndExpenseRecord = () => {
                 <strong>{{ tripRecordForm.receiptFileName }}</strong>
                 <div style="font-size:0.74rem;color:#0e6f50">พร้อมแนบไปกับรายการบันทึกค่าใช้จ่าย</div>
               </div>
-              <button type="button" class="btn-reject gov-btn" @click="removeUploadedReceipt">ลบรูป</button>
+              <button type="button" class="btn-reject gov-btn" @click="removeUploadedReceipt">
+                <Trash2 :size="14" :stroke-width="2" />
+                <span>ลบรูป</span>
+              </button>
             </div>
           </div>
         </div>
@@ -180,7 +186,8 @@ const saveTripAndExpenseRecord = () => {
 
     <div v-if="staffStore.unrecordedTripOptions.length > 0" class="below-sheet-actions">
       <button type="button" class="btn-solid-green gov-btn" @click="saveTripAndExpenseRecord">
-        บันทึกข้อมูลการเดินทาง
+        <Save :size="16" :stroke-width="2" />
+        <span>บันทึกข้อมูลการเดินทาง</span>
       </button>
     </div>
   </div>
